@@ -80,3 +80,17 @@ test("every file that calls the script says what <prompt-repository> is", () => 
   expect(calling.length).not.toBe(0)
   expect(calling.filter((f) => !FILES.find(([g]) => g === f)![1].includes(PROMPT_REPOSITORY))).toEqual([])
 })
+
+/** The staging rule of every prompt that commits. */
+const STAGING =
+  "Stage the files you changed by their paths: never `git add -A`, `git add .` or `git commit -a`, and never a file of `.changes/`."
+
+test("the prompts that commit hold the staging rule, and no other file names a git command that stages everything", () => {
+  for (const file of ["prompts/change.md", "prompts/fix-ci.md"]) {
+    expect([file, FILES.find(([f]) => f === file)![1].includes(STAGING)]).toEqual([file, true])
+  }
+  const staging = FILES.filter(([f]) => !f.startsWith("templates/"))
+    .filter(([, text]) => /git add -A|git add \.|git commit -a/.test(text.split(STAGING).join("")))
+    .map(([f]) => f)
+  expect(staging).toEqual([])
+})
