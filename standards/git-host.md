@@ -32,4 +32,4 @@ The commands the workflows and their agents run for each git host operation, her
 
 ## PR state
 
-`gh pr view <branch> --json state --jq .state` prints `OPEN`, `MERGED` or `CLOSED`. When the branch has no pull request, the command exits 1 with `no pull requests found for branch "<branch>"`, and the state is none.
+`gh pr view <branch> --json state --jq .state` prints `OPEN`, `MERGED` or `CLOSED`. When the branch has no pull request, the command exits 1 with `no pull requests found for branch "<branch>"`, and the state is none. Any other failure (no `gh`, not authenticated, a network error, a remote not on GitHub) is an error, not the state none.
