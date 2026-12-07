@@ -135,7 +135,7 @@ function stubTheway(home: string): string {
   chmodSync(sh, 0o755)
   put(
     join(dir, "theway.cmd"),
-    `@echo off\r\nif "%1"=="path" (\r\n  echo theway: warning: a warning theway writes 1>&2\r\n  echo ${home}\r\n  exit /b 0\r\n)\r\necho theway: stub project failed 1>&2\r\nexit /b 1\r\n`,
+    `@echo off\r\nif "%1"=="path" (\r\n  >&2 echo theway: warning: a warning theway writes\r\n  echo ${home}\r\n  exit /b 0\r\n)\r\n>&2 echo theway: stub project failed\r\nexit /b 1\r\n`,
   )
   return dir
 }
