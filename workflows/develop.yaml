@@ -1,0 +1,14 @@
+version: theway.workflow/v1beta1
+description: The tasks done inline in your session, on the working tree, nothing committed
+inputs:
+  change:
+    description: The change to implement
+    required: true
+    pattern: "^[a-z0-9]+(-[a-z0-9]+)*$"
+    each: true
+runs-on: session
+steps:
+  - uses: prompts/implement.md
+    with:
+      change: ${{ inputs.change }}
+      commit: "no"

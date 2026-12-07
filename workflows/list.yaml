@@ -1,0 +1,5 @@
+version: theway.workflow/v1beta1
+description: List the active and archived changes of the project
+runs-on: session
+steps:
+  - uses: prompts/list.md

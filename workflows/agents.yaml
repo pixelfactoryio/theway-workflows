@@ -1,0 +1,37 @@
+version: theway.workflow/v1beta1
+description: Implement, review and open the PR through agents
+inputs:
+  change:
+    description: The change to implement
+    required: true
+    pattern: "^[a-z0-9]+(-[a-z0-9]+)*$"
+    each: true
+runs-on: agents
+steps:
+  - uses: prompts/branch.md
+    runs-on: session
+    with:
+      change: ${{ inputs.change }}
+  - uses: prompts/implement.md
+    with:
+      change: ${{ inputs.change }}
+  - uses: prompts/review.md
+    matrix:
+      lens: [prompts/conformance.md, prompts/correctness.md]
+    with:
+      change: ${{ inputs.change }}
+      lens: ${{ matrix.lens }}
+  - uses: prompts/triage.md
+    with:
+      change: ${{ inputs.change }}
+    on-fail:
+      uses: prompts/fix-review.md
+      with:
+        change: ${{ inputs.change }}
+    tries: 1
+  - uses: prompts/open-pr.md
+    with:
+      change: ${{ inputs.change }}
+  - uses: prompts/ci.md
+    on-fail: prompts/fix-ci.md
+    tries: 2
