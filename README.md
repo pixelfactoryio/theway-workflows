@@ -1,0 +1,90 @@
+# theway-workflows
+
+Asked for a change in one line, Claude Code makes its decisions while it writes the code, and you find them in the diff: there is no written spec to check them against, no fixed order of steps and no review. With these workflows, Claude writes the spec and its tasks first and agents review them, then the tasks are done and the result is reviewed against that spec. Run with [theway](https://github.com/pixelfactoryio/theway), they are your development process, for Claude Code to follow.
+
+## Requirements
+
+- [theway](https://github.com/pixelfactoryio/theway) 0.30.0 or later.
+- Node 22 or later: the workflows run a script with `node`.
+- `git`.
+- The `gh` CLI, signed in, for the `agents` workflow: it opens the pull request and waits for its checks.
+
+## Permission rule
+
+The workflows run `node <home>/cache/pixelfactoryio/theway-workflows/<commit>/scripts/changes.mjs`, where `<home>` is your theway home (`~/.theway` by default) and `<commit>` is the commit the workflows are locked to. Without a rule that allows it, Claude Code asks you at each call. Add this rule to `permissions.allow` in your Claude Code settings, with `<home>` written as a full path, since `~` in a Bash rule is not documented:
+
+```json
+{
+  "permissions": {
+    "allow": ["Bash(node /Users/you/.theway/cache/pixelfactoryio/theway-workflows/*)"]
+  }
+}
+```
+
+## Workflows
+
+| Workflow | What it does | Input |
+|---|---|---|
+| `engineering` | Claude investigates the request and writes the spec and its ordered tasks. Two agents review them, one against the code and the docs, one for whether the tasks can be done without guessing. An agent checks which findings are real, and an agent fixes those, once. | The request |
+| `engineering-light` | The same for a small change with nothing to decide: a short spec, 1 to 3 tasks and one reviewer. A request that holds a decision stops the run as `blocked`, with the advice to run `engineering`. | The request |
+| `develop` | Claude does the tasks of a change in your session, on the working tree, and commits nothing. | One or more change IDs |
+| `agents` | Claude creates the feature branch. Agents do the tasks and commit, two agents review the diff, an agent checks which findings are real and an agent fixes those, once. An agent opens the pull request, and an agent fixes failed checks, up to twice. | One or more change IDs |
+| `list` | Lists the active and archived changes of the project. | None |
+| `archive` | Moves a finished change to the archive. A change with open tasks stays where it is. | One or more change IDs |
+| `document` | Writes architecture docs for the project in `docs/architecture/`. | None |
+
+## Running a workflow
+
+Run a workflow by its path in this repository and the version to use, here `engineering` at `v1`:
+
+```text
+/theway:workflow --workflow pixelfactoryio/theway-workflows/workflows/engineering.yaml@v1 <request>
+```
+
+The first run records the commit `v1` names at that time, and every later run uses that commit, even after `v1` moves.
+
+To run it under a short name, write a workflow of yours that points to it, such as `<home>/workflows/engineering.yaml`:
+
+```yaml
+version: theway.workflow/v1beta1
+description: Investigate a request and write its spec and tasks, then review them
+uses: pixelfactoryio/theway-workflows/workflows/engineering.yaml@v1
+```
+
+Then run `/theway:workflow --workflow engineering <request>`. theway 0.30 installs workflows of its own under the names `engineering`, `engineering-light`, `develop` and `agents`, and a workflow of yours with the same name replaces that file.
+
+## Series
+
+The changes of a series have IDs ending in `-01`, `-02` and so on. Several change IDs given to `agents` run in order:
+
+```text
+/theway:workflow --workflow pixelfactoryio/theway-workflows/workflows/agents.yaml@v1 add-cache-01 add-cache-02
+```
+
+While the previous change's pull request is open, the next change's branch starts from the previous change's branch, and its pull request is based on it, so it shows only its own commits. Once that pull request is merged or closed, the next change starts from the default branch. A change that is blocked or fails stops the ones after it.
+
+Merge the pull requests in order. Before you merge one with its branch deleted, point the next pull request at the default branch.
+
+## Standards
+
+The workflows follow the standards in this repository's `standards/` folder: `commits.md` names the branch, the commits and the pull request, `git-host.md` gives the `git` and `gh` commands, `develop.md` says how a change is implemented and verified, and `interaction.md`, `core-principles.md`, `quality.md`, `sre.md` and `web-development.md` hold the other rules. The prompts of these workflows read them from the commit the workflows are locked to, not from `<home>/standards/`, so the standards theway 0.30 installs there do not change what these prompts follow. Two files of the theway home still apply: `/theway:workflow` follows `<home>/standards/interaction.md` for the steps it runs in the session, and puts the authority text that `theway authority` prints at the start of every agent step.
+
+To change one of this repository's standards, change it in your own copy of this repository and run the workflows of your copy by their path there, such as `you/theway-workflows/workflows/engineering.yaml@main`.
+
+## Changes
+
+A change is a folder, `<home>/projects/<key>/changes/<change-id>/`, outside your repository. It holds the spec that says what to build and why (`spec.md`), the ordered tasks (`change.yaml`), the contracts and data when the spec needs them written out (`design.md`), and what Claude learns while it does the tasks (`notes.md`). `<key>` is the project key of your repository, which `theway project` prints. `archive` moves a finished change to `<home>/projects/<key>/changes/archive/<date>-<change-id>/`.
+
+## Versions
+
+The `v1` tag points to the latest 1.x release. To move to it:
+
+```text
+theway lock --update pixelfactoryio/theway-workflows@v1
+```
+
+It prints the files added, changed and removed. Read them before your next run: the new prompts run with your Claude Code permissions.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
