@@ -1,8 +1,10 @@
 import { afterEach, expect, test } from "bun:test"
+import { spawnSync } from "node:child_process"
 import { chmodSync, readdirSync, readFileSync, rmSync, statSync, utimesSync } from "node:fs"
 import { join } from "node:path"
+import { pathToFileURL } from "node:url"
 import { parse } from "yaml"
-import { changesOf, changeYaml, cleanup, put, run, SLOW, world } from "./helpers"
+import { changesOf, changeYaml, cleanup, NODE, put, run, SCRIPT, SLOW, temp, world } from "./helpers"
 
 afterEach(cleanup)
 
@@ -352,6 +354,45 @@ test("task done writes nothing when every task named is done already", () => {
   const res = run(w, ["task", "done", "add-a", "1"])
   expect([res.status, res.stdout, res.stderr]).toEqual([0, "1/2 tasks done\n", ""])
   expect(statSync(file).mtime.getTime()).toBe(past.getTime())
+})
+
+/**
+ * A module for `node --import` that appends `# edited` to the first `change.yaml` the script reads, right after the
+ * read: the file then changes on disk between the read and the write of `task done`.
+ */
+const EDIT_AFTER_READ = `import fs from "node:fs"
+import { syncBuiltinESMExports } from "node:module"
+const read = fs.readFileSync
+let edited = false
+fs.readFileSync = function (path, ...rest) {
+  const out = read.call(this, path, ...rest)
+  if (!edited && String(path).endsWith("change.yaml")) {
+    edited = true
+    fs.appendFileSync(path, "# edited\\n")
+  }
+  return out
+}
+syncBuiltinESMExports()
+`
+
+test("task done refuses to write a change.yaml that changed on disk since the read, and leaves it as it is", () => {
+  const w = world()
+  const file = join(changesOf(w), "add-a", "change.yaml")
+  const text = changeYaml([false, false])
+  put(file, text)
+  const hook = join(temp("changes-hook-"), "edit-after-read.mjs")
+  put(hook, EDIT_AFTER_READ)
+  const res = spawnSync(NODE, ["--import", pathToFileURL(hook).href, SCRIPT, "task", "done", "add-a", "1"], {
+    cwd: w.cwd,
+    env: w.env,
+    encoding: "utf-8",
+  })
+  expect([res.status, res.stdout, res.stderr]).toEqual([
+    1,
+    "",
+    "changes: changes/add-a/change.yaml: changed on disk while ticking; run the command again\n",
+  ])
+  expect(readFileSync(file, "utf-8")).toBe(`${text}# edited\n`)
 })
 
 test("task done ticks a task written with explicit keys as ? done and : true lines at the column of the ?", () => {
