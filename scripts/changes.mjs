@@ -7053,6 +7053,7 @@ function scalarText(v) {
     return v;
   return "";
 }
+var CORE_SCHEMA = "tag:yaml.org,2002:";
 var ALIAS_BUDGET = 1e5;
 var REASONS = {
   DUPLICATE_KEY: "duplicated key in mapping",
@@ -7083,7 +7084,7 @@ class Doc {
   firstError;
   constructor(text) {
     this.text = text;
-    this.doc = $parseDocument(text, { prettyErrors: false, keepSourceTokens: false });
+    this.doc = $parseDocument(text, { prettyErrors: false, keepSourceTokens: true });
     this.root = this.doc.contents ?? null;
     const found = this.doc.errors.map((e) => ({
       at: e.pos[0],
@@ -7165,6 +7166,8 @@ class Doc {
       return new YMap(n.items.map((p) => $isPair(p) ? [this.valueOf(p.key), this.valueOf(p.value)] : [this.valueOf(p), null]));
     }
     if ($isScalar(n)) {
+      if (typeof n.tag === "string" && n.tag !== "")
+        return this.taggedValue(n);
       const v = n.value;
       if (v === null || v === undefined)
         return null;
@@ -7175,6 +7178,62 @@ class Doc {
       return n.source === undefined ? String(v) : String(n.source);
     }
     return null;
+  }
+  tags = null;
+  writtenTag(n) {
+    if (this.tags === null) {
+      const found = [];
+      const walk = (t) => {
+        if (Array.isArray(t))
+          t.forEach(walk);
+        else if (t !== null && typeof t === "object") {
+          const token = t;
+          if (token.type === "tag" && typeof token.offset === "number" && typeof token.source === "string") {
+            found.push({ offset: token.offset, source: token.source });
+          } else
+            Object.values(t).forEach(walk);
+        }
+      };
+      for (const token of new $Parser().parse(this.text))
+        walk(token);
+      this.tags = found.sort((a, b) => a.offset - b.offset);
+    }
+    const start = n.range[0];
+    let tag = "";
+    for (const t of this.tags)
+      if (t.offset < start)
+        tag = t.source;
+    return tag;
+  }
+  taggedValue(n) {
+    const text = typeof n.source === "string" ? n.source : String(n.value ?? "");
+    if (n.type !== $Scalar.PLAIN)
+      return text;
+    const tag = n.tag;
+    if (!tag.startsWith(CORE_SCHEMA) || this.writtenTag(n).startsWith("!<"))
+      return text;
+    switch (tag.slice(CORE_SCHEMA.length)) {
+      case "bool":
+        return text === "true" ? true : text === "false" ? false : null;
+      case "int": {
+        if (!/^[+-]?[0-9]+$/.test(text))
+          return null;
+        const i = BigInt(text);
+        return i >= -(2n ** 63n) && i < 2n ** 63n ? Number(i) : null;
+      }
+      case "float":
+        if (/^(\.inf|\.Inf|\.INF|\+\.inf|\+\.Inf|\+\.INF)$/.test(text))
+          return Infinity;
+        if (/^-\.(inf|Inf|INF)$/.test(text))
+          return -Infinity;
+        if (/^\.(nan|NaN|NAN)$/.test(text))
+          return NaN;
+        return /^[+-]?([0-9]+\.?[0-9]*|\.[0-9]+)([eE][+-]?[0-9]+)?$/.test(text) ? Number(text) : null;
+      case "str":
+        return text;
+      default:
+        return null;
+    }
   }
 }
 function parseYaml(text) {
@@ -7407,11 +7466,20 @@ function columnOf(text, at) {
   return at - (text.lastIndexOf(`
 `, at - 1) + 1);
 }
+function explicitKeyAt(task) {
+  for (const item of task.srcToken?.items ?? []) {
+    const mark = item.start.find((t) => t.type === "explicit-key-ind");
+    if (mark !== undefined)
+      return mark.offset;
+  }
+  return null;
+}
 function insertBlock(text, task) {
   const pairs = task.items;
   const first = pairs[0];
   const last = pairs[pairs.length - 1];
-  const indent = " ".repeat(columnOf(text, first.key.range[0]));
+  const explicit = explicitKeyAt(task);
+  const indent = " ".repeat(columnOf(text, explicit ?? first.key.range[0]));
   const value = last.value ?? last.key;
   const blockScalar = $isScalar(value) && (value.type === $Scalar.BLOCK_LITERAL || value.type === $Scalar.BLOCK_FOLDED);
   const end = value.range[1];
@@ -7421,12 +7489,12 @@ function insertBlock(text, task) {
     at = pastBlankLines(text, end);
   else
     at = pastLine(text, end);
-  if (at > 0 && text[at - 1] === `
-`) {
-    return `${text.slice(0, at)}${indent}done: true${breakBefore(text, at)}${text.slice(at)}`;
-  }
   const eol = breakBefore(text, at);
-  return `${text.slice(0, at)}${eol}${indent}done: true${text.slice(at)}`;
+  const line = explicit === null ? `${indent}done: true` : `${indent}? done${eol}${indent}: true`;
+  if (at > 0 && text[at - 1] === `
+`)
+    return `${text.slice(0, at)}${line}${eol}${text.slice(at)}`;
+  return `${text.slice(0, at)}${eol}${line}${text.slice(at)}`;
 }
 function startWithTag(text, value) {
   const start = value.range[0];

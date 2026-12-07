@@ -354,6 +354,69 @@ test("task done writes nothing when every task named is done already", () => {
   expect(statSync(file).mtime.getTime()).toBe(past.getTime())
 })
 
+test("task done ticks a task written with explicit keys as ? done and : true lines at the column of the ?", () => {
+  const w = world()
+  const file = join(changesOf(w), "add-x", "change.yaml")
+  const head = "version: theway.change/v1beta1\ndescription: d\ntasks:\n"
+  const cases: [string, string][] = [
+    [`${head}  - ? text\n    : a\n`, `${head}  - ? text\n    : a\n    ? done\n    : true\n`],
+    [
+      `${head}  -\n      ? text\n      : a # c\n  - text: b\n`,
+      `${head}  -\n      ? text\n      : a # c\n      ? done\n      : true\n  - text: b\n`,
+    ],
+    [`${head}  - ? text\n    : a`, `${head}  - ? text\n    : a\n    ? done\n    : true`],
+    [
+      "version: theway.change/v1beta1\r\ndescription: d\r\ntasks:\r\n  - ? text\r\n    : a\r\n",
+      "version: theway.change/v1beta1\r\ndescription: d\r\ntasks:\r\n  - ? text\r\n    : a\r\n    ? done\r\n    : true\r\n",
+    ],
+  ]
+  for (const [before, after] of cases) {
+    put(file, before)
+    const res = run(w, ["task", "done", "add-x", "1"])
+    expect([before, res.status, res.stderr]).toEqual([before, 0, ""])
+    expect(readFileSync(file, "utf-8")).toBe(after)
+  }
+})
+
+test("a tagged scalar reads as v0.30.0 reads it: quoted is a string, a verbatim tag keeps the text", () => {
+  const w = world()
+  const file = join(changesOf(w), "add-x", "change.yaml")
+  const head = "version: theway.change/v1beta1\ndescription: d\ntasks:\n"
+  const refused: [string, string][] = [
+    ['  - text: a\n    done: !!bool "false"\n', "tasks[0].done: must be true or false"],
+    ["  - text: a\n    done: !!bool 'true'\n", "tasks[0].done: must be true or false"],
+    ["  - text: a\n    done: !<tag:yaml.org,2002:bool> false\n", "tasks[0].done: must be true or false"],
+    ["  - text: a\n    done: !!bool yes\n", "tasks[0].done: must be true or false"],
+    ["  - text: !!float 1\n", "tasks[0].text: must be a non-empty string"],
+    ["  - text: !!null x\n", "tasks[0].text: must be a non-empty string"],
+  ]
+  for (const [tasks, line] of refused) {
+    const text = `${head}${tasks}`
+    put(file, text)
+    const res = run(w, ["change", "add-x"])
+    expect([tasks, res.status, res.stdout, res.stderr]).toEqual([
+      tasks,
+      1,
+      "",
+      `changes: changes/add-x/change.yaml: ${line}\n`,
+    ])
+    const tick = run(w, ["task", "done", "add-x", "1"])
+    expect([tasks, tick.status]).toEqual([tasks, 1])
+    expect(readFileSync(file, "utf-8")).toBe(text)
+  }
+  const read: [string, { text: string; done: boolean }][] = [
+    ["  - text: !!str 1\n    done: !!bool true\n", { text: "1", done: true }],
+    ["  - text: !<tag:yaml.org,2002:str> x\n", { text: "x", done: false }],
+    ["  - text: !foo bar\n", { text: "bar", done: false }],
+  ]
+  for (const [tasks, task] of read) {
+    put(file, `${head}${tasks}`)
+    const res = run(w, ["change", "add-x"])
+    expect([tasks, res.status, res.stderr]).toEqual([tasks, 0, ""])
+    expect((JSON.parse(res.stdout) as { tasks: unknown[] }).tasks).toEqual([{ n: 1, ...task }])
+  }
+})
+
 test("change, task done, list and archive refuse anchors and aliases, one line per use in document order", () => {
   const w = world()
   const file = join(changesOf(w), "al", "change.yaml")

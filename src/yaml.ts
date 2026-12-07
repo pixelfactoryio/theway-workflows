@@ -3,7 +3,7 @@
  * the line it is on; and the YAML text of a value. No file system access.
  */
 
-import { type Document, isAlias, isMap, isPair, isScalar, isSeq, parseDocument } from "yaml"
+import { type Document, isAlias, isMap, isPair, isScalar, isSeq, Parser, parseDocument, Scalar } from "yaml"
 import { charCount } from "./text"
 
 /** A YAML map, its keys kept as written and in order. */
@@ -45,6 +45,9 @@ export function scalarText(v: Value): string {
 /** Why a text is not valid YAML, with the 1-based line of the error. */
 export type YamlError = { reason: string; line: number }
 
+/** The prefix of the tags of the YAML core schema. */
+const CORE_SCHEMA = "tag:yaml.org,2002:"
+
 /** The most nodes the aliases of a text may expand to. */
 const ALIAS_BUDGET = 100_000
 
@@ -83,7 +86,7 @@ export class Doc {
 
   constructor(text: string) {
     this.text = text
-    this.doc = parseDocument(text, { prettyErrors: false, keepSourceTokens: false })
+    this.doc = parseDocument(text, { prettyErrors: false, keepSourceTokens: true })
     this.root = this.doc.contents ?? null
     const found: { at: number; info: string }[] = this.doc.errors.map((e) => ({
       at: e.pos[0],
@@ -174,6 +177,7 @@ export class Doc {
       )
     }
     if (isScalar(n)) {
+      if (typeof n.tag === "string" && n.tag !== "") return this.taggedValue(n)
       const v = n.value
       if (v === null || v === undefined) return null
       if (typeof v === "boolean" || typeof v === "number" || typeof v === "string") return v
@@ -181,6 +185,61 @@ export class Doc {
       return n.source === undefined ? String(v) : String(n.source)
     }
     return null
+  }
+
+  /** The tag tokens of the text, in order: each one's offset and its text as written. */
+  private tags: { offset: number; source: string }[] | null = null
+
+  /** The tag of the scalar `n` as written: the last tag token before its value. */
+  private writtenTag(n: YNode): string {
+    if (this.tags === null) {
+      const found: { offset: number; source: string }[] = []
+      const walk = (t: unknown): void => {
+        if (Array.isArray(t)) t.forEach(walk)
+        else if (t !== null && typeof t === "object") {
+          const token = t as { type?: unknown; offset?: unknown; source?: unknown }
+          if (token.type === "tag" && typeof token.offset === "number" && typeof token.source === "string") {
+            found.push({ offset: token.offset, source: token.source })
+          } else Object.values(t).forEach(walk)
+        }
+      }
+      for (const token of new Parser().parse(this.text)) walk(token)
+      this.tags = found.sort((a, b) => a.offset - b.offset)
+    }
+    const start = n.range[0] as number
+    let tag = ""
+    for (const t of this.tags) if (t.offset < start) tag = t.source
+    return tag
+  }
+
+  /**
+   * The value of a scalar written with a tag, as v0.30.0 reads it: a quoted or block scalar is its text; a plain one
+   * with a tag outside the core schema (a verbatim `!<…>` tag included) is its text, with a core-schema tag the value
+   * of that type, `null` when its text is not one.
+   */
+  private taggedValue(n: YNode): Value {
+    const text = typeof n.source === "string" ? n.source : String(n.value ?? "")
+    if (n.type !== Scalar.PLAIN) return text
+    const tag = n.tag as string
+    if (!tag.startsWith(CORE_SCHEMA) || this.writtenTag(n).startsWith("!<")) return text
+    switch (tag.slice(CORE_SCHEMA.length)) {
+      case "bool":
+        return text === "true" ? true : text === "false" ? false : null
+      case "int": {
+        if (!/^[+-]?[0-9]+$/.test(text)) return null
+        const i = BigInt(text)
+        return i >= -(2n ** 63n) && i < 2n ** 63n ? Number(i) : null
+      }
+      case "float":
+        if (/^(\.inf|\.Inf|\.INF|\+\.inf|\+\.Inf|\+\.INF)$/.test(text)) return Infinity
+        if (/^-\.(inf|Inf|INF)$/.test(text)) return -Infinity
+        if (/^\.(nan|NaN|NAN)$/.test(text)) return NaN
+        return /^[+-]?([0-9]+\.?[0-9]*|\.[0-9]+)([eE][+-]?[0-9]+)?$/.test(text) ? Number(text) : null
+      case "str":
+        return text
+      default:
+        return null
+    }
   }
 }
 

@@ -182,23 +182,35 @@ function columnOf(text: string, at: number): number {
   return at - (text.lastIndexOf("\n", at - 1) + 1)
 }
 
-/** `text` with a `done: true` line inserted in the block map `task`, after its last pair. */
+/** The offset of the first `?` that starts a pair of the block map `task`, `null` when no key of it is explicit. */
+function explicitKeyAt(task: YNode): number | null {
+  for (const item of (task.srcToken?.items ?? []) as { start: { type: string; offset: number }[] }[]) {
+    const mark = item.start.find((t) => t.type === "explicit-key-ind")
+    if (mark !== undefined) return mark.offset
+  }
+  return null
+}
+
+/**
+ * `text` with a `done: true` line inserted in the block map `task`, after its last pair; as `? done` and `: true`
+ * lines at the column of the `?` when a key of the map is explicit.
+ */
 function insertBlock(text: string, task: YNode): string {
   const pairs = task.items as YNode[]
   const first = pairs[0]
   const last = pairs[pairs.length - 1]
-  const indent = " ".repeat(columnOf(text, first.key.range[0] as number))
+  const explicit = explicitKeyAt(task)
+  const indent = " ".repeat(columnOf(text, explicit ?? (first.key.range[0] as number)))
   const value = last.value ?? last.key
   const blockScalar = isScalar(value) && (value.type === Scalar.BLOCK_LITERAL || value.type === Scalar.BLOCK_FOLDED)
   const end = value.range[1] as number
   let at: number
   if (blockScalar && end > 0 && text[end - 1] === "\n") at = pastBlankLines(text, end)
   else at = pastLine(text, end)
-  if (at > 0 && text[at - 1] === "\n") {
-    return `${text.slice(0, at)}${indent}done: true${breakBefore(text, at)}${text.slice(at)}`
-  }
   const eol = breakBefore(text, at)
-  return `${text.slice(0, at)}${eol}${indent}done: true${text.slice(at)}`
+  const line = explicit === null ? `${indent}done: true` : `${indent}? done${eol}${indent}: true`
+  if (at > 0 && text[at - 1] === "\n") return `${text.slice(0, at)}${line}${eol}${text.slice(at)}`
+  return `${text.slice(0, at)}${eol}${line}${text.slice(at)}`
 }
 
 /** The offset where the scalar `value` starts with its tag, when it carries one. */
