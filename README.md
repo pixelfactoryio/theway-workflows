@@ -67,9 +67,9 @@ Merge the pull requests in order. Before you merge one with its branch deleted, 
 
 ## Standards
 
-The workflows follow the standards in this repository's `standards/` folder: `commits.md` names the branch, the commits and the pull request, `git-host.md` gives the `git` and `gh` commands, `develop.md` says how a change is implemented and verified, and `interaction.md`, `core-principles.md`, `quality.md`, `sre.md` and `web-development.md` hold the other rules. They are read from the commit the workflows are locked to, never from the theway home, so the standards theway 0.30 installs in `<home>/standards/` have no effect on the steps of these workflows. theway's `/theway:workflow` command itself still follows `<home>/standards/interaction.md` and the authority text that `theway authority` prints.
+The workflows follow the standards in this repository's `standards/` folder: `commits.md` names the branch, the commits and the pull request, `git-host.md` gives the `git` and `gh` commands, `develop.md` says how a change is implemented and verified, and `interaction.md`, `core-principles.md`, `quality.md`, `sre.md` and `web-development.md` hold the other rules. The prompts of these workflows read them from the commit the workflows are locked to, not from `<home>/standards/`, so the standards theway 0.30 installs there do not change what these prompts follow. Two files of the theway home still apply: `/theway:workflow` follows `<home>/standards/interaction.md` for the steps it runs in the session, and puts the authority text that `theway authority` prints at the start of every agent step.
 
-To change a standard, change it in your own copy of this repository and run the workflows of your copy by their path there, such as `you/theway-workflows/workflows/engineering.yaml@main`.
+To change one of this repository's standards, change it in your own copy of this repository and run the workflows of your copy by their path there, such as `you/theway-workflows/workflows/engineering.yaml@main`.
 
 ## Changes
 
