@@ -1,0 +1,112 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: check (${{ matrix.runner }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, macos-15, windows-2025]
+    env:
+      THEWAY_VERSION: 0.30.0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+
+      - name: Install Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+
+      - name: Install theway
+        if: runner.os != 'Windows'
+        shell: bash
+        env:
+          OS: ${{ runner.os }}
+          ARCH: ${{ runner.arch }}
+        run: |
+          case "$OS-$ARCH" in
+            Linux-X64) target=x86_64-unknown-linux-gnu ;;
+            Linux-ARM64) target=aarch64-unknown-linux-gnu ;;
+            macOS-ARM64) target=aarch64-apple-darwin ;;
+            macOS-X64) target=x86_64-apple-darwin ;;
+            *) echo "::error::no theway build for $OS $ARCH"; exit 1 ;;
+          esac
+          archive="theway-$target.tar.gz"
+          base="https://github.com/pixelfactoryio/theway/releases/download/v$THEWAY_VERSION"
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -o "$archive" "$base/$archive"
+          curl -fsSL --retry 3 -o SHA256SUMS "$base/SHA256SUMS"
+          expected="$(awk -v f="$archive" '$2 == f { print $1 }' SHA256SUMS)"
+          actual="$(shasum -a 256 "$archive" | cut -d ' ' -f 1)"
+          if [ -z "$expected" ] || [ "$expected" != "$actual" ]; then
+            echo "::error::$archive has SHA-256 $actual, SHA256SUMS gives '$expected'"
+            exit 1
+          fi
+          mkdir -p theway-bin
+          tar -xzf "$archive" -C theway-bin
+          echo "$RUNNER_TEMP/theway-bin" >> "$GITHUB_PATH"
+
+      - name: Install theway
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          ARCH: ${{ runner.arch }}
+        run: |
+          $target = switch ($env:ARCH) {
+            'X64' { 'x86_64-pc-windows-msvc' }
+            'ARM64' { 'aarch64-pc-windows-msvc' }
+            default { Write-Output "::error::no theway build for Windows $env:ARCH"; exit 1 }
+          }
+          $archive = "theway-$target.zip"
+          $base = "https://github.com/pixelfactoryio/theway/releases/download/v$env:THEWAY_VERSION"
+          Set-Location $env:RUNNER_TEMP
+          Invoke-WebRequest -Uri "$base/$archive" -OutFile $archive -MaximumRetryCount 3
+          Invoke-WebRequest -Uri "$base/SHA256SUMS" -OutFile SHA256SUMS -MaximumRetryCount 3
+          $expected = Get-Content SHA256SUMS |
+            ForEach-Object { $f = $_ -split '\s+'; if ($f[1] -eq $archive) { $f[0] } } |
+            Select-Object -First 1
+          $actual = (Get-FileHash -Algorithm SHA256 $archive).Hash.ToLowerInvariant()
+          if (-not $expected -or $expected -ne $actual) {
+            Write-Output "::error::$archive has SHA-256 $actual, SHA256SUMS gives '$expected'"
+            exit 1
+          }
+          $dir = Join-Path $env:RUNNER_TEMP 'theway-bin'
+          Expand-Archive -Path $archive -DestinationPath $dir -Force
+          Add-Content -Path $env:GITHUB_PATH -Value $dir
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Typecheck
+        run: bun run typecheck
+
+      - name: Lint
+        run: bun run lint
+
+      - name: Check formatting
+        run: bun run format:check
+
+      - name: Lint Markdown
+        run: bun run lint:md
+
+      - name: Check the bundle is built
+        if: matrix.runner == 'ubuntu-24.04'
+        run: |
+          bun run build
+          git diff --exit-code -- scripts/changes.mjs
+
+      - name: Test
+        run: bun test
