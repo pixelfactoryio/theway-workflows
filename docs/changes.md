@@ -30,7 +30,7 @@ add-user-auth-03
 
 | Rule | |
 |---|---|
-| Series ID | Must not end in a number. |
+| Series ID | Must not end in a one- or two-digit number. |
 | Members | At most 99. Folders are never renamed or renumbered. |
 | Next free IDs | [`next-id`](./script.md#next-id), which counts active and archived members. |
 | Refused by `validate-id --series` | A topic suffix (`add-user-auth-login`), a letter suffix (`-a`), an unpadded number (`-1`), `-00`, a double ordinal (`-01-02`). |

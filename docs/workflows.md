@@ -58,7 +58,7 @@ The run keeps no state: after a stop, run it again with the missing information.
 | | |
 |---|---|
 | Reads | Your repository's code and docs, `docs/architecture/coding-standards.md` when it exists, the standards of the `engineering` phase, [TAMM](./tamm.md) and the templates. |
-| Writes | `.changes/<change-id>/spec.md`, `change.yaml` and, when needed, `design.md`. Nothing else in your repository. |
+| Writes | `.changes/<change-id>/spec.md`, `change.yaml` and, when needed, `design.md`; on first use, `.changes/` and its `.gitignore`. Nothing else in your repository. |
 
 `spec.md` holds Solution, Technical Approach, Scope, [Hardpoints](./tamm.md#the-hardpoints-table) and Implementation (phases and Success Criteria). A `fix-` spec holds Solution, Symptom, Reproduction, Root Cause, Fix, Regression Test, Scope, Hardpoints and Implementation.
 

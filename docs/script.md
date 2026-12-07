@@ -234,7 +234,7 @@ add-user-auth-05
 
 | Argument | Value |
 |---|---|
-| `<series-id>` | A trailing `-NN` is dropped first, so `add-user-auth-07` reads as `add-user-auth`. The rest must be a valid change ID that does not end in a number. |
+| `<series-id>` | A trailing `-NN` is dropped first, so `add-user-auth-07` reads as `add-user-auth`. The rest must be a valid change ID that does not end in a one- or two-digit number. |
 | `--count <n>` | A positive integer, default 1 |
 
 Numbering continues after the highest `NN` among `.changes/<series-id>-NN` and `.changes/archive/<YYYY-MM-DD>-<series-id>-NN`. A series with no member starts at `01`.
