@@ -1,30 +1,66 @@
 import { afterEach, expect, test } from "bun:test"
-import { existsSync } from "node:fs"
+import { chmodSync, existsSync, readdirSync, readFileSync, rmSync } from "node:fs"
 import { join } from "node:path"
-import { changesOf, cleanup, put, run, SLOW, theway, world } from "./helpers"
+import { changesOf, cleanup, commit, git, put, run, SLOW, world } from "./helpers"
 
 afterEach(cleanup)
 
 const CHANGE_ID_REASON = "must be lowercase letters and digits in words separated by single hyphens"
 
-test("path prints the change folder on one stdout line, existing or not, and creates nothing", () => {
+test("path prints the change folder on one stdout line, existing or not, and creates no change folder", () => {
   const w = world()
   const changes = changesOf(w)
   const res = run(w, ["path", "add-x"])
   expect([res.status, res.stdout, res.stderr]).toEqual([0, `${join(changes, "add-x")}\n`, ""])
-  expect(existsSync(join(w.home, "projects"))).toBe(false)
+  expect(existsSync(join(changes, "add-x"))).toBe(false)
   put(join(changes, "add-x", "change.yaml"), "x\n")
   expect(run(w, ["path", "add-x"]).stdout).toBe(`${join(changes, "add-x")}\n`)
-  expect(join(changes, "add-x")).toBe(
-    join(
-      theway(w, "path").stdout.trimEnd(),
-      "projects",
-      changes.split(/[\\/]/).slice(-2)[0] as string,
-      "changes",
-      "add-x",
-    ),
-  )
 })
+
+test("the first path creates .changes with a .gitignore of exactly *, and git status stays empty", () => {
+  const w = world()
+  commit(w.cwd)
+  const res = run(w, ["path", "add-x"])
+  expect([res.status, res.stderr]).toEqual([0, ""])
+  expect(readdirSync(changesOf(w))).toEqual([".gitignore"])
+  expect(readFileSync(join(changesOf(w), ".gitignore"), "utf-8")).toBe("*\n")
+  expect(git(w.cwd, "status", "--porcelain")).toBe("")
+})
+
+test("a deleted .changes/.gitignore is not written back", () => {
+  const w = world()
+  expect(run(w, ["path", "add-x"]).status).toBe(0)
+  rmSync(join(changesOf(w), ".gitignore"))
+  const res = run(w, ["path", "add-y"])
+  expect([res.status, res.stdout, res.stderr]).toEqual([0, `${join(changesOf(w), "add-y")}\n`, ""])
+  expect(readdirSync(changesOf(w))).toEqual([])
+})
+
+test("path writes nothing in an existing .changes folder", () => {
+  const w = world()
+  put(join(changesOf(w), "add-x", "spec.md"), "# x\n")
+  expect(run(w, ["path", "add-y"]).status).toBe(0)
+  expect(readdirSync(changesOf(w))).toEqual(["add-x"])
+})
+
+// Needs a chmod-based permission error.
+test.skipIf(process.platform === "win32" || process.getuid?.() === 0)(
+  "path that cannot create .changes exits 1 naming it, with nothing on stdout",
+  () => {
+    const w = world()
+    chmodSync(w.cwd, 0o555)
+    try {
+      const res = run(w, ["path", "add-x"])
+      expect([res.status, res.stdout, res.stderr]).toEqual([
+        1,
+        "",
+        `changes: cannot create ${changesOf(w)}: Permission denied (os error 13)\n`,
+      ])
+    } finally {
+      chmodSync(w.cwd, 0o755)
+    }
+  },
+)
 
 test("path treats a single argument as a change id of the project", () => {
   const w = world()

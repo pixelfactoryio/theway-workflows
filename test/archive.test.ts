@@ -25,7 +25,7 @@ test("archive refuses open tasks and an invalid change.yaml, and archives either
   const invalid = run(w, ["archive", "add-y"])
   expect([invalid.status, invalid.stdout]).toEqual([1, ""])
   expect(invalid.stderr).toBe(
-    "changes: add-y has an invalid change.yaml — not archiving.\nchanges/add-y/change.yaml: not found\nFix it, or re-run with --force.\n",
+    "changes: add-y has an invalid change.yaml — not archiving.\n.changes/add-y/change.yaml: not found\nFix it, or re-run with --force.\n",
   )
   const forcedInvalid = run(w, ["archive", "--force", "add-y"])
   expect([forcedInvalid.status, forcedInvalid.stderr]).toEqual([
@@ -64,7 +64,7 @@ test("archive lists each open task by the first line of its text, and the first 
   ])
   put(join(changes, "add-b", "change.yaml"), "tasks: 1\n")
   expect(run(w, ["archive", "add-b"]).stderr).toStartWith(
-    "changes: add-b has an invalid change.yaml — not archiving.\nchanges/add-b/change.yaml: tasks: must be a list with at least one task\n",
+    "changes: add-b has an invalid change.yaml — not archiving.\n.changes/add-b/change.yaml: tasks: must be a list with at least one task\n",
   )
 })
 
@@ -93,7 +93,7 @@ test("archive refuses an id already archived today, and anything at the archive 
   expect(run(w, ["archive", "add-f"]).stderr).toContain("already exists — not archiving.")
   if (process.platform !== "win32") {
     put(join(changes, "add-l", "change.yaml"), changeYaml([true]))
-    symlinkSync(join(w.home, "nowhere"), join(changes, "archive", `${localDate(w)}-add-l`))
+    symlinkSync(join(w.cwd, "nowhere"), join(changes, "archive", `${localDate(w)}-add-l`))
     expect(run(w, ["archive", "add-l"]).stderr).toContain("already exists — not archiving.")
     expect(existsSync(join(changes, "add-l"))).toBe(true)
   }

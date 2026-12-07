@@ -2,14 +2,13 @@ import { afterEach, expect, test } from "bun:test"
 import { chmodSync, mkdirSync, realpathSync, rmSync } from "node:fs"
 import { join } from "node:path"
 import { parse } from "yaml"
-import { cleanup, NAMED_STANDARDS, projectDir, put, repoCopy, run, SLOW, theway, world } from "./helpers"
+import { changesOf, cleanup, git, NAMED_STANDARDS, put, repoCopy, run, SLOW, temp, world } from "./helpers"
 
 afterEach(cleanup)
 
 type Context = {
-  home: string
-  project: string
-  project_dir: string
+  root: string
+  changes: string
   repository: string
   change_dir?: string
   commits: string
@@ -28,16 +27,15 @@ function context(w: ReturnType<typeof world>, script: string, args: string[], st
 /** The paths of the standards `names` of the repository the context printed. */
 const paths = (doc: Context, ...names: string[]): string[] => names.map((n) => join(doc.repository, "standards", n))
 
-test("context prints home, project, project_dir, repository, change_dir, the named standards and standards in that order", () => {
+test("context prints root, changes, repository, change_dir, the named standards and standards in that order", () => {
   const w = world()
   const { repo, script } = repoCopy({ ...NAMED_STANDARDS, "tdd.md": "# tdd\n" })
   const res = run(w, ["context", "develop", "add-x"], script)
   expect([res.status, res.stderr]).toEqual([0, ""])
   const doc = parse(res.stdout) as Context
   expect(Object.keys(doc)).toEqual([
-    "home",
-    "project",
-    "project_dir",
+    "root",
+    "changes",
     "repository",
     "change_dir",
     "commits",
@@ -45,18 +43,16 @@ test("context prints home, project, project_dir, repository, change_dir, the nam
     "develop",
     "standards",
   ])
-  expect(doc.home).toBe(theway(w, "path").stdout.replace(/\r?\n$/, ""))
-  expect(`key: ${doc.project}\ndir: ${doc.project_dir}\n`).toBe(theway(w, "project").stdout.replace(/\r\n/g, "\n"))
-  expect(doc.project_dir).toBe(join(w.home, "projects", doc.project))
+  expect(doc.root).toBe(w.cwd)
+  expect(doc.changes).toBe(changesOf(w))
   expect(realpathSync(doc.repository)).toBe(realpathSync(repo))
   expect(doc.change_dir).toBe(run(w, ["path", "add-x"]).stdout.replace(/\r?\n$/, ""))
   expect([doc.commits, doc.git_host, doc.develop]).toEqual(paths(doc, "commits.md", "git-host.md", "develop.md"))
   expect(doc.standards).toEqual(paths(doc, "tdd.md"))
   expect(res.stdout).toBe(
     [
-      `home: ${doc.home}`,
-      `project: ${doc.project}`,
-      `project_dir: ${doc.project_dir}`,
+      `root: ${doc.root}`,
+      `changes: ${doc.changes}`,
       `repository: ${doc.repository}`,
       `change_dir: ${doc.change_dir}`,
       `commits: ${doc.commits}`,
@@ -77,9 +73,8 @@ test("context has no change_dir without a change id and prints standards: [] whe
   expect(res.stdout).toEndWith("standards: []\n")
   expect(res.stdout).not.toContain("change_dir")
   expect(Object.keys(parse(res.stdout) as object)).toEqual([
-    "home",
-    "project",
-    "project_dir",
+    "root",
+    "changes",
     "repository",
     "commits",
     "git_host",
@@ -89,13 +84,15 @@ test("context has no change_dir without a change id and prints standards: [] whe
 })
 
 test("context writes a path that does not read back plain double-quoted", () => {
-  const w = world()
-  const odd = { ...w, env: { ...w.env, THEWAY_HOME: join(w.home, "a #b: c") } }
+  const cwd = join(temp("changes-odd-"), "a #b: c")
+  mkdirSync(cwd)
+  git(cwd, "init", "-q")
+  const odd = { cwd, env: { ...process.env } }
   const { script } = repoCopy(NAMED_STANDARDS)
   const res = run(odd, ["context", "engineering"], script)
   expect([res.status, res.stderr]).toEqual([0, ""])
-  expect(res.stdout).toStartWith(`home: ${JSON.stringify(join(w.home, "a #b: c"))}\n`)
-  expect((parse(res.stdout) as Context).home).toBe(join(w.home, "a #b: c"))
+  expect(res.stdout).toStartWith(`root: ${JSON.stringify(cwd)}\n`)
+  expect((parse(res.stdout) as Context).root).toBe(cwd)
 })
 
 test(
@@ -125,36 +122,10 @@ test(
   () => {
     const w = world()
     const { repo, script } = repoCopy({ ...NAMED_STANDARDS, "alpha.md": "# a\n", "zeta.md": "# z\n" })
-    put(join(w.home, "config.yaml"), "standards:\n  alpha:\n    enabled: false\n  zeta: [not, a, map\n")
-    put(join(projectDir(w), "config.yaml"), "standards:\n  zeta:\n    enabled: false\n")
     put(join(repo, "config.yaml"), "standards: nope\n")
     for (const phase of ["engineering", "develop", "document"]) {
       const doc = context(w, script, [phase])
       expect(doc.standards).toEqual(paths(doc, "alpha.md", "zeta.md"))
-    }
-  },
-  SLOW,
-)
-
-test(
-  "standards rule: a file in <home>/standards/ or <project_dir>/standards/ changes nothing, whatever its name",
-  () => {
-    const w = world()
-    const { script } = repoCopy({ ...NAMED_STANDARDS, "tdd.md": "# tdd\n" })
-    const before = run(w, ["context", "develop"], script)
-    expect([before.status, before.stderr]).toEqual([0, ""])
-    for (const dir of [join(w.home, "standards"), join(projectDir(w), "standards")]) {
-      for (const name of ["tdd.md", "commits.md", "git-host.md", "develop.md", "sre.md", "other.md"]) {
-        put(join(dir, name), "---\napplies_to: [nope\n---\n# elsewhere\n")
-      }
-    }
-    put(join(w.home, ".shipped.json"), "{}\n")
-    const after = run(w, ["context", "develop"], script)
-    expect(after).toEqual(before)
-    if (process.platform !== "win32" && process.getuid?.() !== 0) {
-      chmodSync(join(w.home, "standards", "other.md"), 0o000)
-      chmodSync(join(projectDir(w), "standards", "tdd.md"), 0o000)
-      expect(run(w, ["context", "develop"], script)).toEqual(before)
     }
   },
   SLOW,

@@ -7568,14 +7568,6 @@ class CliError extends Error {
 `).join("");
   }
 }
-
-class RawError extends Error {
-  raw;
-  constructor(raw) {
-    super(raw);
-    this.raw = raw;
-  }
-}
 var DESCRIPTIONS = {
   EACCES: "Permission denied",
   EPERM: "Operation not permitted",
@@ -7711,9 +7703,10 @@ function detail(line) {
 
 // src/project.ts
 import { spawnSync } from "node:child_process";
-import { readdirSync, statSync } from "node:fs";
-import { delimiter, join } from "node:path";
-function findTheway(env = process.env) {
+import { readdirSync, realpathSync, statSync } from "node:fs";
+import { delimiter, join, resolve } from "node:path";
+var CHANGES_DIR = ".changes";
+function findGit(env = process.env) {
   const windows = process.platform === "win32";
   const folders = (env.PATH ?? "").split(delimiter).filter((d) => d !== "");
   const exts = windows ? (env.PATHEXT ?? ".COM;.EXE;.BAT;.CMD").split(";").filter((e) => e !== "") : [""];
@@ -7726,7 +7719,7 @@ function findTheway(env = process.env) {
   };
   for (const folder of folders) {
     if (!windows) {
-      const candidate = join(folder, "theway");
+      const candidate = join(folder, "git");
       if (isFile(candidate))
         return candidate;
       continue;
@@ -7738,7 +7731,7 @@ function findTheway(env = process.env) {
       continue;
     }
     for (const ext of exts) {
-      const wanted = `theway${ext}`.toLowerCase();
+      const wanted = `git${ext}`.toLowerCase();
       const name = names.find((n) => n.toLowerCase() === wanted);
       if (name !== undefined && isFile(join(folder, name)))
         return join(folder, name);
@@ -7746,30 +7739,60 @@ function findTheway(env = process.env) {
   }
   return null;
 }
-function theway(program, command) {
+function git(program, args) {
+  const env = { ...process.env, LC_ALL: "C" };
   const script = /\.(cmd|bat)$/i.test(program);
-  const res = script ? spawnSync(`"${program}" ${command}`, { shell: true, encoding: "utf-8", windowsHide: true }) : spawnSync(program, [command], { encoding: "utf-8", windowsHide: true });
+  const res = script ? spawnSync(`"${program}" ${args.join(" ")}`, { shell: true, encoding: "utf-8", windowsHide: true, env }) : spawnSync(program, args, { encoding: "utf-8", windowsHide: true, env });
   if (res.error !== undefined)
     throw new CliError(`cannot run ${program}: ${res.error.message}`);
-  if (res.status !== 0)
-    throw new RawError(res.stderr ?? "");
-  return res.stdout ?? "";
+  return { status: res.status, stdout: res.stdout ?? "", stderr: res.stderr ?? "" };
+}
+var lines = (text) => text.split(/\r?\n/);
+var firstLine = (text) => lines(text)[0] ?? "";
+function physical(path) {
+  try {
+    return realpathSync(path);
+  } catch {
+    return resolve(path);
+  }
+}
+function findRoot() {
+  const program = findGit();
+  if (program === null)
+    return process.cwd();
+  const rev = git(program, ["rev-parse", "--show-toplevel", "--git-dir", "--git-common-dir"]);
+  if (rev.status !== 0) {
+    if (rev.stderr.includes("not a git repository"))
+      return process.cwd();
+    throw new CliError(`git rev-parse failed: ${firstLine(rev.stderr)}`);
+  }
+  const [top = "", gitDir = "", commonDir = ""] = lines(rev.stdout);
+  const topLevel = resolve(top);
+  const common = resolve(commonDir);
+  if (physical(resolve(gitDir)) === physical(common))
+    return topLevel;
+  const list = git(program, ["worktree", "list", "--porcelain"]);
+  if (list.status !== 0)
+    throw new CliError(`git worktree list failed: ${firstLine(list.stderr)}`);
+  const entries = lines(list.stdout);
+  const first = entries.findIndex((l) => l.startsWith("worktree "));
+  if (first < 0 || entries[first + 1] === "bare")
+    return topLevel;
+  const main = resolve(entries[first].slice("worktree ".length));
+  if (physical(main) !== physical(common))
+    return main;
+  const config = git(program, ["config", "core.worktree"]);
+  if (config.status === 0) {
+    const worktree = lines(config.stdout)[0] ?? "";
+    return worktree === "" ? topLevel : resolve(common, worktree);
+  }
+  if (config.status === 1 && config.stdout === "")
+    return topLevel;
+  throw new CliError(`git config failed: ${firstLine(config.stderr)}`);
 }
 function locate() {
-  const program = findTheway();
-  if (program === null)
-    throw new CliError("theway is not on the PATH");
-  const home = theway(program, "path").split(/\r?\n/)[0] ?? "";
-  const lines = theway(program, "project").split(/\r?\n/);
-  const field = (name) => {
-    const line = lines.find((l) => l.startsWith(`${name}: `));
-    if (line === undefined)
-      throw new CliError(`theway project printed no ${name} line`);
-    return line.slice(name.length + 2);
-  };
-  const key = field("key");
-  const projectDir = field("dir");
-  return { home, key, projectDir, changes: join(projectDir, "changes") };
+  const root = findRoot();
+  return { root, changes: join(root, CHANGES_DIR) };
 }
 
 // src/store.ts
@@ -7919,8 +7942,8 @@ class Store {
         return [];
       }
     };
-    const active = tryList(() => this.activeDirs()).filter((n) => !isChangeId(n)).map((n) => `changes/${n}`);
-    const archived = tryList(() => this.archiveDirs()).filter((n) => entryOf(n) === null).map((n) => `changes/archive/${n}`);
+    const active = tryList(() => this.activeDirs()).filter((n) => !isChangeId(n)).map((n) => `.changes/${n}`);
+    const archived = tryList(() => this.archiveDirs()).filter((n) => entryOf(n) === null).map((n) => `.changes/archive/${n}`);
     return [...active, ...archived];
   }
   readListing(id) {
@@ -8003,7 +8026,7 @@ class Store {
 
 // src/commands/change.ts
 var TASK_NUMBER = /^[1-9][0-9]*$/;
-var changeRel = (id) => `changes/${id}/${CHANGE_FILE}`;
+var changeRel = (id) => `.changes/${id}/${CHANGE_FILE}`;
 function checkRead(read) {
   return read === null ? { ok: false, issues: ["not found"] } : checkChangeText(lossy(read.bytes));
 }
@@ -8248,9 +8271,8 @@ function cmdContext(phase, changeId) {
   const repo = repository();
   const selected = selectStandards(repo, phase);
   const doc = [
-    ["home", loc.home],
-    ["project", loc.key],
-    ["project_dir", loc.projectDir],
+    ["root", loc.root],
+    ["changes", loc.changes],
     ["repository", repo]
   ];
   if (id !== null)
@@ -8300,7 +8322,7 @@ function cmdList() {
   const store = new Store(loc.changes);
   for (const folder of store.skipped())
     warning(`${folder} is not a valid change id; skipped`);
-  let text = `theway changes — ${loc.key}
+  let text = `Changes of ${loc.root}
 
 Active changes
 
@@ -8338,9 +8360,28 @@ Summary: ${active.length} active change(s), ${archived.length} archived.
 }
 
 // src/commands/path.ts
+import { existsSync, mkdirSync as mkdirSync2, writeFileSync } from "node:fs";
+import { join as join4 } from "node:path";
+var IGNORE_ALL = `*
+`;
+function ensureChanges(changes) {
+  if (existsSync(changes))
+    return;
+  const write = (path, f) => {
+    try {
+      f();
+    } catch (e) {
+      throw new CliError(`cannot create ${path}: ${osReason(e)}`);
+    }
+  };
+  write(changes, () => mkdirSync2(changes));
+  const ignore = join4(changes, ".gitignore");
+  write(ignore, () => writeFileSync(ignore, IGNORE_ALL));
+}
 function cmdPath(changeId) {
   const loc = locate();
   const id = parseChangeId(changeId);
+  ensureChanges(loc.changes);
   print(`${new Store(loc.changes).dirOf(id)}
 `);
 }
@@ -8477,8 +8518,6 @@ try {
     stderr(usage(e.command));
   else if (e instanceof CliError)
     stderr(e.text());
-  else if (e instanceof RawError)
-    stderr(e.raw);
   else if (e instanceof PathError)
     stderr(`${PREFIX} ${e.message}
 `);

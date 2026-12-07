@@ -31,9 +31,9 @@ export function put(path: string, text: string): void {
 
 const temps: string[] = []
 
-/** A new empty temporary folder, its physical path, removed by `cleanup`. */
+/** A new empty temporary folder, its physical path in its long form, removed by `cleanup`. */
 export function temp(prefix = "changes-"): string {
-  const dir = realpathSync(mkdtempSync(join(tmpdir(), prefix)))
+  const dir = realpathSync.native(mkdtempSync(join(tmpdir(), prefix)))
   temps.push(dir)
   return dir
 }
@@ -48,24 +48,32 @@ export type Run = { status: number | null; stdout: string; stderr: string }
 
 const result = (r: SpawnSyncReturns<string>): Run => ({ status: r.status, stdout: r.stdout, stderr: r.stderr })
 
-/** A test home and the folder the commands run in, which is not a git repository. */
-export type World = { home: string; cwd: string; env: Record<string, string | undefined> }
+/** The folder the commands run in, a new git repository, and their environment. */
+export type World = { cwd: string; env: Record<string, string | undefined> }
 
-/** A new world: an empty theway home and an empty working folder. */
+/** Runs `git <args>` in `cwd` and returns its stdout; throws when it exits non-zero. */
+export function git(cwd: string, ...args: string[]): string {
+  const res = spawnSync("git", args, { cwd, encoding: "utf-8" })
+  if (res.status !== 0) throw new Error(`git ${args.join(" ")} exited ${res.status}: ${res.stderr}`)
+  return res.stdout
+}
+
+/** Makes an empty commit in the repository `cwd`, whatever the developer's git configuration. */
+export function commit(cwd: string): void {
+  const identity = ["-c", "user.name=test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false"]
+  git(cwd, ...identity, "commit", "--allow-empty", "-m", "init")
+}
+
+/** A new world: an empty git repository to run the commands in. */
 export function world(): World {
-  const home = temp("changes-home-")
   const cwd = temp("changes-cwd-")
-  return { home, cwd, env: { ...process.env, THEWAY_HOME: home } }
+  git(cwd, "init", "-q")
+  return { cwd, env: { ...process.env } }
 }
 
 /** Runs the script `script` (the bundle by default) with `args`, in the world's folder and environment. */
 export function run(w: World, args: string[], script = SCRIPT): Run {
   return result(spawnSync(NODE, [script, ...args], { cwd: w.cwd, env: w.env, encoding: "utf-8" }))
-}
-
-/** Runs the real `theway` of the PATH with `args`, in the world's folder and environment. */
-export function theway(w: World, ...args: string[]): Run {
-  return result(spawnSync("theway", args, { cwd: w.cwd, env: w.env, encoding: "utf-8" }))
 }
 
 /** Today's date in the local time zone of the world's environment, as `node` gives it: `bun test` runs in UTC. */
@@ -75,17 +83,8 @@ export function localDate(w: World): string {
   return spawnSync(NODE, ["-e", code], { env: w.env, encoding: "utf-8" }).stdout
 }
 
-/** The project folder of the world: the `dir:` line of `theway project`. */
-export function projectDir(w: World): string {
-  const line = theway(w, "project")
-    .stdout.split(/\r?\n/)
-    .find((l) => l.startsWith("dir: "))
-  if (line === undefined) throw new Error("theway project printed no dir line")
-  return line.slice("dir: ".length)
-}
-
-/** The folder of the project's changes. */
-export const changesOf = (w: World): string => join(projectDir(w), "changes")
+/** The folder of the world's changes: `.changes` at its root. */
+export const changesOf = (w: World): string => join(w.cwd, ".changes")
 
 /** A `change.yaml` with one task per entry of `done`, ticked when true. */
 export function changeYaml(done: boolean[]): string {

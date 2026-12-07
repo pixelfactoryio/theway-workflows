@@ -9,7 +9,7 @@ import { cmdContext } from "./commands/context"
 import { cmdNextId, cmdValidateId } from "./commands/ids"
 import { cmdList } from "./commands/list"
 import { cmdPath } from "./commands/path"
-import { CliError, PathError, PREFIX, RawError } from "./errors"
+import { CliError, PathError, PREFIX } from "./errors"
 import { stderr } from "./output"
 
 /** The usage line of each command. */
@@ -154,7 +154,6 @@ try {
   process.exitCode = 1
   if (e instanceof UsageError) stderr(usage(e.command))
   else if (e instanceof CliError) stderr(e.text())
-  else if (e instanceof RawError) stderr(e.raw)
   else if (e instanceof PathError) stderr(`${PREFIX} ${e.message}\n`)
   else stderr(`${PREFIX} ${e instanceof Error ? e.message : String(e)}\n`)
 }

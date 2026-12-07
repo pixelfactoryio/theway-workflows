@@ -10,15 +10,15 @@ import { escaped, lossy } from "../text"
 
 const TASK_NUMBER = /^[1-9][0-9]*$/
 
-/** The path of a change's file relative to its project folder, as error lines name it. */
-const changeRel = (id: string): string => `changes/${id}/${CHANGE_FILE}`
+/** The path of a change's file relative to the project's root, as error lines name it. */
+const changeRel = (id: string): string => `.changes/${id}/${CHANGE_FILE}`
 
 /** The check of a `change.yaml` read from the store: `not found` when it is `null`. */
 export function checkRead(read: FileRead | null): ChangeCheck {
   return read === null ? { ok: false, issues: ["not found"] } : checkChangeText(lossy(read.bytes))
 }
 
-/** The error lines of `issues` for the change `id`: `changes/<id>/change.yaml: <issue>`. */
+/** The error lines of `issues` for the change `id`: `.changes/<id>/change.yaml: <issue>`. */
 export function issueLines(id: string, issues: string[]): string[] {
   return issues.map((issue) => `${changeRel(id)}: ${issue}`)
 }

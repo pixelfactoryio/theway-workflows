@@ -10,7 +10,7 @@ export function cmdList(): void {
   const loc = locate()
   const store = new Store(loc.changes)
   for (const folder of store.skipped()) warning(`${folder} is not a valid change id; skipped`)
-  let text = `theway changes — ${loc.key}\n\nActive changes\n\n`
+  let text = `Changes of ${loc.root}\n\nActive changes\n\n`
   const active = store.activeIds()
   for (const id of active) {
     const listing = store.listing(id, active)

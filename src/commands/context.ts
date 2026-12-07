@@ -22,9 +22,8 @@ export function cmdContext(phase: string, changeId: string | null): void {
   const repo = repository()
   const selected = selectStandards(repo, phase)
   const doc: [Value, Value][] = [
-    ["home", loc.home],
-    ["project", loc.key],
-    ["project_dir", loc.projectDir],
+    ["root", loc.root],
+    ["changes", loc.changes],
     ["repository", repo],
   ]
   if (id !== null) doc.push(["change_dir", new Store(loc.changes).dirOf(id)])
