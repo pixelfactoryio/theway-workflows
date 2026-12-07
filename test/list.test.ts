@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test"
-import { chmodSync, mkdirSync, readFileSync, existsSync } from "node:fs"
+import { chmodSync, mkdirSync } from "node:fs"
 import { join } from "node:path"
 import { changesOf, changeYaml, cleanup, put, run, world } from "./helpers"
 
@@ -19,19 +19,17 @@ test("list prints the active and archived changes of a project", () => {
   put(join(changes, "archive", "2026-01-10-add-gamma", "spec.md"), spec)
   const res = run(w, ["list"])
   expect([res.status, res.stderr]).toEqual([0, ""])
-  const key = changes.split(/[\\/]/).slice(-2)[0]
   expect(res.stdout).toBe(
-    `theway changes — ${key}\n\nActive changes\n\n  add-alpha            3 files   1/3 tasks done\n  update-beta          1 files   invalid: not found\n  update-gone          1 files   invalid: version: must be theway.change/v1beta1\n\nArchived changes (1)\n\n  2026-01-10-add-gamma\n\nSummary: 3 active change(s), 1 archived.\n`,
+    `Changes of ${w.cwd}\n\nActive changes\n\n  add-alpha            3 files   1/3 tasks done\n  update-beta          1 files   invalid: not found\n  update-gone          1 files   invalid: version: must be theway.change/v1beta1\n\nArchived changes (1)\n\n  2026-01-10-add-gamma\n\nSummary: 3 active change(s), 1 archived.\n`,
   )
 })
 
 test("list prints no change of a project with no changes folder", () => {
   const w = world()
   const res = run(w, ["list"])
-  const key = changesOf(w).split(/[\\/]/).slice(-2)[0]
   expect([res.status, res.stderr]).toEqual([0, ""])
   expect(res.stdout).toBe(
-    `theway changes — ${key}\n\nActive changes\n\n  No active changes.\n\nArchived changes (0)\n\n  No archived changes.\n\nSummary: 0 active change(s), 0 archived.\n`,
+    `Changes of ${w.cwd}\n\nActive changes\n\n  No active changes.\n\nArchived changes (0)\n\n  No archived changes.\n\nSummary: 0 active change(s), 0 archived.\n`,
   )
 })
 
@@ -46,11 +44,10 @@ test("list skips a change folder whose name is not a valid change id, with one w
   const res = run(w, ["list"])
   expect(res.status).toBe(0)
   expect(res.stderr).toBe(
-    "changes: warning: changes/Bad is not a valid change id; skipped\nchanges: warning: changes/a_b is not a valid change id; skipped\nchanges: warning: changes/archive/2026-01-11-Bad is not a valid change id; skipped\n",
+    "changes: warning: .changes/Bad is not a valid change id; skipped\nchanges: warning: .changes/a_b is not a valid change id; skipped\nchanges: warning: .changes/archive/2026-01-11-Bad is not a valid change id; skipped\n",
   )
-  const key = changes.split(/[\\/]/).slice(-2)[0]
   expect(res.stdout).toBe(
-    `theway changes — ${key}\n\nActive changes\n\n  add-alpha            1 files   1/1 tasks done\n\nArchived changes (1)\n\n  2026-01-10-add-gamma\n\nSummary: 1 active change(s), 1 archived.\n`,
+    `Changes of ${w.cwd}\n\nActive changes\n\n  add-alpha            1 files   1/1 tasks done\n\nArchived changes (1)\n\n  2026-01-10-add-gamma\n\nSummary: 1 active change(s), 1 archived.\n`,
   )
 })
 
@@ -101,26 +98,3 @@ test.skipIf(process.platform === "win32" || process.getuid?.() === 0)(
     }
   },
 )
-
-test("list reads the home the pointer names when THEWAY_HOME is unset", () => {
-  const w = world()
-  const data = join(w.home, "data")
-  put(join(w.home, "config", "theway", "home"), `${data}\n`)
-  const env: Record<string, string | undefined> = {
-    HOME: join(w.home, "user"),
-    USERPROFILE: join(w.home, "user"),
-    PATH: process.env.PATH,
-    XDG_CONFIG_HOME: join(w.home, "config"),
-    CLAUDE_CONFIG_DIR: process.env.CLAUDE_CONFIG_DIR,
-  }
-  for (const k of ["SystemRoot", "SYSTEMROOT", "PATHEXT", "ComSpec", "TEMP", "TMP"]) {
-    if (process.env[k] !== undefined) env[k] = process.env[k]
-  }
-  const pointed = { ...w, env }
-  put(join(changesOf(pointed), "add-x", "change.yaml"), changeYaml([true]))
-  expect(changesOf(pointed)).toStartWith(data)
-  const res = run(pointed, ["list"])
-  expect(res.stdout).toContain("add-x                1 files   1/1 tasks done")
-  expect(existsSync(join(w.home, "user"))).toBe(false)
-  expect(readFileSync(join(w.home, "config", "theway", "home"), "utf-8")).toBe(`${data}\n`)
-})

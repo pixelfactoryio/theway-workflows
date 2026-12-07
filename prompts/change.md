@@ -24,9 +24,9 @@ Run `node <prompt-repository>/scripts/changes.mjs context develop <change-id>`. 
 
 The feature branch is named as the `commits` standard says. Its base is the base the branch step reported; with no such report, the default branch, found as "Default branch" in the `git_host` standard says.
 
-Commits go only on the feature branch: never force-push, never push the default branch, never merge a PR. Write commit messages as the `commits` standard says, consistent with the change's commits already on the feature branch (`git log <base>..<branch>`).
+Commits go only on the feature branch: never force-push, never push the default branch, never merge a PR. Write commit messages as the `commits` standard says, consistent with the change's commits already on the feature branch (`git log <base>..<branch>`). Stage the files you changed by their paths: never `git add -A`, `git add .` or `git commit -a`, and never a file of `.changes/`.
 
-Stay inside this change: read and write only its change folder, never another change folder or `changes/archive/`.
+Stay inside this change: read and write only its change folder, never another change folder or `.changes/archive/`.
 
 ## Authority
 

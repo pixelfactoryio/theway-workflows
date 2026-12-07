@@ -1,4 +1,4 @@
-/** `archive`: moves a change to `changes/archive/<date>-<change-id>`. */
+/** `archive`: moves a change to `.changes/archive/<date>-<change-id>`. */
 
 import { CHANGE_FILE } from "../change"
 import { CliError } from "../errors"
@@ -15,7 +15,7 @@ function localDate(): string {
   return `${String(d.getFullYear()).padStart(4, "0")}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }
 
-/** `archive <change-id> [--force]`: moves a change to `changes/archive/<date>-<change-id>`. */
+/** `archive <change-id> [--force]`: moves a change to `.changes/archive/<date>-<change-id>`. */
 export function cmdArchive(changeId: string, force: boolean): void {
   const loc = locate()
   const id = parseChangeId(changeId)

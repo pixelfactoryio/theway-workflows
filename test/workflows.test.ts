@@ -1,7 +1,8 @@
 import { afterEach, expect, test } from "bun:test"
+import { spawnSync } from "node:child_process"
 import { realpathSync } from "node:fs"
 import { join } from "node:path"
-import { cleanup, SLOW, theway, world } from "./helpers"
+import { cleanup, type Run, SLOW, temp } from "./helpers"
 
 afterEach(cleanup)
 
@@ -31,9 +32,18 @@ type Step = { root: string | null; on_fail: { root: string | null } | null }
 /** A path as the file system names it, without the `\\?\` prefix Windows may add. */
 const physical = (p: string): string => realpathSync.native(p.replace(/^\\\\\?\\/, ""))
 
-/** A world whose home locks the ref to this repository, after checking the theway of the PATH is recent enough. */
-function locked(): ReturnType<typeof world> {
-  const w = world()
+/** A theway home of the test's own, and the folder theway runs in. */
+type Home = { cwd: string; env: Record<string, string | undefined> }
+
+/** Runs the real `theway` of the PATH with `args`, in the home's folder and environment. */
+function theway(w: Home, ...args: string[]): Run {
+  const r = spawnSync("theway", args, { cwd: w.cwd, env: w.env, encoding: "utf-8" })
+  return { status: r.status, stdout: r.stdout, stderr: r.stderr }
+}
+
+/** A new home whose lock maps the ref to this repository, after checking the theway of the PATH is recent enough. */
+function locked(): Home {
+  const w: Home = { cwd: temp("changes-cwd-"), env: { ...process.env, THEWAY_HOME: temp("changes-home-") } }
   const version = theway(w, "--version")
   const found = /(\d+)\.(\d+)\.(\d+)/.exec(version.stdout)
   const parts = found === null ? null : found.slice(1).map(Number)

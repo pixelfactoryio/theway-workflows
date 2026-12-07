@@ -21,13 +21,6 @@ export class CliError extends Error {
   }
 }
 
-/** An error whose text is written to stderr as it is: what a failing `theway` wrote. */
-export class RawError extends Error {
-  constructor(readonly raw: string) {
-    super(raw)
-  }
-}
-
 /** The description of the common OS errors, as Rust prints them before `(os error <n>)`. */
 const DESCRIPTIONS: Record<string, string> = {
   EACCES: "Permission denied",

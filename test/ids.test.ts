@@ -64,7 +64,7 @@ test(
   SLOW,
 )
 
-test("validate-id runs without theway", () => {
+test("validate-id runs with nothing on the PATH", () => {
   const w = world()
   const res = run({ ...w, env: { ...w.env, PATH: "" } }, ["validate-id", "add-x"])
   expect([res.status, res.stdout, res.stderr]).toEqual([0, "", ""])

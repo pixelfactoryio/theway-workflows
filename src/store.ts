@@ -82,10 +82,10 @@ export class Store {
     }
     const active = tryList(() => this.activeDirs())
       .filter((n) => !isChangeId(n))
-      .map((n) => `changes/${n}`)
+      .map((n) => `.changes/${n}`)
     const archived = tryList(() => this.archiveDirs())
       .filter((n) => entryOf(n) === null)
-      .map((n) => `changes/archive/${n}`)
+      .map((n) => `.changes/archive/${n}`)
     return [...active, ...archived]
   }
 

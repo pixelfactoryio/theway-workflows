@@ -105,7 +105,7 @@ test("change prints one error line per issue and exits 1 with nothing on stdout"
     if (text !== null) put(file, text)
     const res = run(w, ["change", "add-x"])
     expect([res.status, res.stdout]).toEqual([1, ""])
-    expect(res.stderr).toBe(issues.map((i) => `changes: changes/add-x/change.yaml: ${i}\n`).join(""))
+    expect(res.stderr).toBe(issues.map((i) => `changes: .changes/add-x/change.yaml: ${i}\n`).join(""))
   }
 })
 
@@ -145,11 +145,11 @@ test(
       expect([text, res.status, res.stdout]).toEqual([text, 1, ""])
       if (issues[0] === "invalid YAML") {
         expect(res.stderr.split("\n")).toHaveLength(2)
-        expect(res.stderr).toStartWith("changes: changes/add-x/change.yaml: invalid YAML: ")
+        expect(res.stderr).toStartWith("changes: .changes/add-x/change.yaml: invalid YAML: ")
       } else {
         expect([text, res.stderr]).toEqual([
           text,
-          issues.map((i) => `changes: changes/add-x/change.yaml: ${i}\n`).join(""),
+          issues.map((i) => `changes: .changes/add-x/change.yaml: ${i}\n`).join(""),
         ])
       }
     }
@@ -168,7 +168,7 @@ test("change reads a change.yaml only from a change folder of the project, and a
       id,
       1,
       "",
-      `changes: changes/${id}/change.yaml: not found\n`,
+      `changes: .changes/${id}/change.yaml: not found\n`,
     ])
   }
   if (process.platform !== "win32" && process.getuid?.() !== 0) {
@@ -176,7 +176,7 @@ test("change reads a change.yaml only from a change folder of the project, and a
     put(file, changeYaml([false]))
     chmodSync(file, 0o000)
     try {
-      expect(run(w, ["change", "add-c"]).stderr).toBe("changes: changes/add-c/change.yaml: not found\n")
+      expect(run(w, ["change", "add-c"]).stderr).toBe("changes: .changes/add-c/change.yaml: not found\n")
     } finally {
       chmodSync(file, 0o644)
     }
@@ -200,12 +200,12 @@ tasks:
   expect([bad.status, bad.stdout, bad.stderr]).toEqual([
     1,
     "",
-    "changes: changes/add-x/change.yaml: task 9: no such task (1 to 3)\n",
+    "changes: .changes/add-x/change.yaml: task 9: no such task (1 to 3)\n",
   ])
   const partial = run(w, ["task", "done", "add-x", "1", "9"])
   expect(partial.status).toBe(1)
   expect(run(w, ["task", "done", "add-x", "0"]).stderr).toBe(
-    "changes: changes/add-x/change.yaml: task 0: not a task number\n",
+    "changes: .changes/add-x/change.yaml: task 0: not a task number\n",
   )
   expect(readFileSync(file, "utf-8")).toBe(text)
 
@@ -252,7 +252,7 @@ tasks:
   const invalid = run(w, ["task", "done", "add-x", "1"])
   expect([invalid.status, invalid.stderr]).toEqual([
     1,
-    "changes: changes/add-x/change.yaml: version: must be theway.change/v1beta1\nchanges: changes/add-x/change.yaml: description: is required\nchanges: changes/add-x/change.yaml: tasks: is required\n",
+    "changes: .changes/add-x/change.yaml: version: must be theway.change/v1beta1\nchanges: .changes/add-x/change.yaml: description: is required\nchanges: .changes/add-x/change.yaml: tasks: is required\n",
   ])
   expect(readFileSync(file, "utf-8")).toBe("version: x\n")
 })
@@ -326,7 +326,7 @@ test("task done ticks each task of the same change in block and in flow style, w
     expect([already.status, already.stdout]).toEqual([0, "1/4 tasks done\n"])
     expect(readFileSync(file, "utf-8")).toBe(source)
     expect(run(w, ["task", "done", "add-a", "5"]).stderr).toBe(
-      "changes: changes/add-a/change.yaml: task 5: no such task (1 to 4)\n",
+      "changes: .changes/add-a/change.yaml: task 5: no such task (1 to 4)\n",
     )
   }
 })
@@ -390,7 +390,7 @@ test("task done refuses to write a change.yaml that changed on disk since the re
   expect([res.status, res.stdout, res.stderr]).toEqual([
     1,
     "",
-    "changes: changes/add-a/change.yaml: changed on disk while ticking; run the command again\n",
+    "changes: .changes/add-a/change.yaml: changed on disk while ticking; run the command again\n",
   ])
   expect(readFileSync(file, "utf-8")).toBe(`${text}# edited\n`)
 })
@@ -439,7 +439,7 @@ test("a tagged scalar reads as v0.30.0 reads it: quoted is a string, a verbatim 
       tasks,
       1,
       "",
-      `changes: changes/add-x/change.yaml: ${line}\n`,
+      `changes: .changes/add-x/change.yaml: ${line}\n`,
     ])
     const tick = run(w, ["task", "done", "add-x", "1"])
     expect([tasks, tick.status]).toEqual([tasks, 1])
@@ -465,7 +465,7 @@ test("change, task done, list and archive refuse anchors and aliases, one line p
     "version: theway.change/v1beta1\ndescription: Do a thing\ntasks:\n  - &t\n    text: one\n  - *t\n  - text: three\n"
   put(file, text)
   const lines =
-    "changes: changes/al/change.yaml: tasks[0]: anchors and aliases are not allowed\nchanges: changes/al/change.yaml: tasks[1]: anchors and aliases are not allowed\n"
+    "changes: .changes/al/change.yaml: tasks[0]: anchors and aliases are not allowed\nchanges: .changes/al/change.yaml: tasks[1]: anchors and aliases are not allowed\n"
   for (const args of [
     ["change", "al"],
     ["task", "done", "al", "2"],
@@ -478,7 +478,7 @@ test("change, task done, list and archive refuse anchors and aliases, one line p
   const archived = run(w, ["archive", "al"])
   expect(archived.status).toBe(1)
   expect(archived.stderr).toContain(
-    "changes/al/change.yaml: tasks[0]: anchors and aliases are not allowed\nchanges/al/change.yaml: tasks[1]: anchors and aliases are not allowed\n",
+    ".changes/al/change.yaml: tasks[0]: anchors and aliases are not allowed\n.changes/al/change.yaml: tasks[1]: anchors and aliases are not allowed\n",
   )
 
   const v = "version: theway.change/v1beta1\n"
@@ -500,7 +500,7 @@ test("change, task done, list and archive refuse anchors and aliases, one line p
     expect([res.status, res.stdout, res.stderr]).toEqual([
       1,
       "",
-      issues.map((i) => `changes: changes/al/change.yaml: ${i}\n`).join(""),
+      issues.map((i) => `changes: .changes/al/change.yaml: ${i}\n`).join(""),
     ])
   }
 })
@@ -513,19 +513,19 @@ test("task done refuses an argument that is not a task number, one line per argu
   const bad = run(w, ["task", "done", "t", "01", "+1", "1e0", "0"])
   expect([bad.status, bad.stdout]).toEqual([1, ""])
   expect(bad.stderr).toBe(
-    ["01", "+1", "1e0", "0"].map((n) => `changes: changes/t/change.yaml: task ${n}: not a task number\n`).join(""),
+    ["01", "+1", "1e0", "0"].map((n) => `changes: .changes/t/change.yaml: task ${n}: not a task number\n`).join(""),
   )
   expect(run(w, ["task", "done", "t", "--", " 1"]).stderr).toBe(
-    "changes: changes/t/change.yaml: task  1: not a task number\n",
+    "changes: .changes/t/change.yaml: task  1: not a task number\n",
   )
   expect(run(w, ["task", "done", "t", "1", "4"]).stderr).toBe(
-    "changes: changes/t/change.yaml: task 4: no such task (1 to 3)\n",
+    "changes: .changes/t/change.yaml: task 4: no such task (1 to 3)\n",
   )
   expect(run(w, ["task", "done", "t", "x", "0", "4", "1"]).stderr).toBe(
     [
-      "changes: changes/t/change.yaml: task x: not a task number\n",
-      "changes: changes/t/change.yaml: task 0: not a task number\n",
-      "changes: changes/t/change.yaml: task 4: no such task (1 to 3)\n",
+      "changes: .changes/t/change.yaml: task x: not a task number\n",
+      "changes: .changes/t/change.yaml: task 0: not a task number\n",
+      "changes: .changes/t/change.yaml: task 4: no such task (1 to 3)\n",
     ].join(""),
   )
   expect(readFileSync(file, "utf-8")).toBe(text)
@@ -537,7 +537,7 @@ test("task done refuses an absent change.yaml and one whose edit does not pass t
   expect([absent.status, absent.stdout, absent.stderr]).toEqual([
     1,
     "",
-    "changes: changes/add-a/change.yaml: not found\n",
+    "changes: .changes/add-a/change.yaml: not found\n",
   ])
   const file = join(changesOf(w), "add-a", "change.yaml")
   const tagged = `${V}${D}tasks:\n  - !!map\n    text: one\n`
@@ -546,7 +546,7 @@ test("task done refuses an absent change.yaml and one whose edit does not pass t
   expect([res.status, res.stdout, res.stderr]).toEqual([
     1,
     "",
-    "changes: changes/add-a/change.yaml: change.yaml does not pass the check\n",
+    "changes: .changes/add-a/change.yaml: change.yaml does not pass the check\n",
   ])
   expect(readFileSync(file, "utf-8")).toBe(tagged)
 })
@@ -594,7 +594,7 @@ test.skipIf(process.platform === "win32" || process.getuid?.() === 0)(
     chmodSync(ro, 0o444)
     const res = run(w, ["task", "done", "ro", "1"])
     expect([res.status, res.stdout]).toEqual([1, ""])
-    expect(res.stderr).toStartWith(`changes: changes/ro/change.yaml: cannot write: ${ro}: `)
+    expect(res.stderr).toStartWith(`changes: .changes/ro/change.yaml: cannot write: ${ro}: `)
     expect(res.stderr).toContain("Permission denied")
     expect(res.stderr.split("\n")).toHaveLength(2)
     expect(readFileSync(ro, "utf-8")).toBe(text)
@@ -606,7 +606,7 @@ test.skipIf(process.platform === "win32" || process.getuid?.() === 0)(
     try {
       const rd = run(w, ["task", "done", "rd", "1"])
       expect([rd.status, rd.stdout]).toEqual([1, ""])
-      expect(rd.stderr).toStartWith("changes: changes/rd/change.yaml: cannot write: ")
+      expect(rd.stderr).toStartWith("changes: .changes/rd/change.yaml: cannot write: ")
       expect(rd.stderr).toContain("Permission denied")
       expect(rd.stderr.split("\n")).toHaveLength(2)
       expect(readFileSync(join(folder, "change.yaml"), "utf-8")).toBe(text)

@@ -8,9 +8,9 @@ How a change is implemented, whoever implements it: the session follows this for
 
 ## Stay inside this change
 
-Read only this change's folder (`<change-dir>`, the `changes/<change-id>/` folder that `node <prompt-repository>/scripts/changes.mjs path <change-id>` prints). `<prompt-repository>` is the folder your context names on its `Prompt repository:` line; in a session step, the step's `root` in the resolved workflow. Do not open other change folders or `changes/archive/`: their tasks belong to other changes, and acting on them would put work in this change that its spec does not ask for. If you need something about the system, read the code and the project's docs.
+Read only this change's folder (`<change-dir>`, the `.changes/<change-id>/` folder that `node <prompt-repository>/scripts/changes.mjs path <change-id>` prints). `<prompt-repository>` is the folder your context names on its `Prompt repository:` line; in a session step, the step's `root` in the resolved workflow. Do not open other change folders or `.changes/archive/`: their tasks belong to other changes, and acting on them would put work in this change that its spec does not ask for. If you need something about the system, read the code and the project's docs.
 
-Of the change folders, write only to `<change-dir>`: never to other change folders or `changes/archive/`.
+Of the change folders, write only to `<change-dir>`: never to other change folders or `.changes/archive/`.
 
 ## Implement
 

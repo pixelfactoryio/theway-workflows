@@ -6,7 +6,7 @@ Asked for a change in one line, Claude Code makes its decisions while it writes 
 
 - [theway](https://github.com/pixelfactoryio/theway) 0.30.0 or later.
 - Node 22 or later: the workflows run a script with `node`.
-- `git`.
+- `git`: the script uses it to find the root of your repository.
 - The `gh` CLI, signed in, for the `agents` workflow: it opens the pull request and waits for its checks.
 
 ## Permission rule
@@ -73,7 +73,23 @@ To change one of this repository's standards, change it in your own copy of this
 
 ## Changes
 
-A change is a folder, `<home>/projects/<key>/changes/<change-id>/`, outside your repository. It holds the spec that says what to build and why (`spec.md`), the ordered tasks (`change.yaml`), the contracts and data when the spec needs them written out (`design.md`), and what Claude learns while it does the tasks (`notes.md`). `<key>` is the project key of your repository, which `theway project` prints. `archive` moves a finished change to `<home>/projects/<key>/changes/archive/<date>-<change-id>/`.
+A change is a folder, `.changes/<change-id>/`, at the root of your repository. It holds the spec that says what to build and why (`spec.md`), the ordered tasks (`change.yaml`), the contracts and data when the spec needs them written out (`design.md`), and what Claude learns while it does the tasks (`notes.md`). `archive` moves a finished change to `.changes/archive/<date>-<change-id>/`.
+
+The folder is out of git: the first change writes `.changes/.gitignore`, which ignores everything in the folder. Your repository's own `.gitignore` is not edited.
+
+To keep changes in git, delete `.changes/.gitignore` and commit the folder yourself. The workflows never stage or commit a file of `.changes/`. This is one choice for the whole repository.
+
+While the folder is ignored, `git clean -fdx` deletes it, `git stash -a` puts it in the stash until `git stash pop`, and Claude Code's Grep and `@` file picker skip its files. The workflows read them by path.
+
+In a linked worktree, the workflows use the main worktree's `.changes/`. Outside a git repository, they use `.changes/` in the current directory.
+
+Changes written with theway 0.30's own workflows are in `<home>/projects/<key>/changes/`, where `theway project` prints `<home>/projects/<key>` as `dir`. To move them, run from the root of your repository, with `<dir>` that folder:
+
+```sh
+mkdir .changes
+printf '*\n' > .changes/.gitignore
+mv <dir>/changes/* .changes/
+```
 
 ## Versions
 
