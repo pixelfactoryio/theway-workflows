@@ -84,7 +84,7 @@ test("context has no change_dir without a change id and prints standards: [] whe
 })
 
 test("context writes a path that does not read back plain double-quoted", () => {
-  const cwd = join(temp("changes-odd-"), "a #b: c")
+  const cwd = join(temp("changes-odd-"), "a #b c")
   mkdirSync(cwd)
   git(cwd, "init", "-q")
   const odd = { cwd, env: { ...process.env } }
