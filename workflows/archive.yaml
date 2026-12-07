@@ -1,0 +1,13 @@
+version: theway.workflow/v1beta1
+description: Move a finished change to the archive
+inputs:
+  change:
+    description: The change to archive
+    required: true
+    pattern: "^[a-z0-9]+(-[a-z0-9]+)*$"
+    each: true
+runs-on: session
+steps:
+  - uses: prompts/archive.md
+    with:
+      change: ${{ inputs.change }}

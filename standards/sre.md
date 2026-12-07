@@ -1,0 +1,13 @@
+# SRE Operational Excellence
+
+- Reliability First - Design stable, resilient systems
+- Observability - Make systems transparent and measurable
+- Maintainability - Build systems easy to change and evolve
+- Self-Service - Enable team independence
+- Automation - Reduce manual intervention
+
+## Applying
+
+- The `document` workflow: write `coding-standards.md` and `tech-stack.md` following SRE operational excellence principles
+
+Apply these pragmatically based on project context.

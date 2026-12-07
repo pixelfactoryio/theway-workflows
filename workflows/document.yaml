@@ -1,0 +1,5 @@
+version: theway.workflow/v1beta1
+description: Write architecture docs for the project in docs/architecture/
+runs-on: session
+steps:
+  - uses: prompts/document.md
