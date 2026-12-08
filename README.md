@@ -33,6 +33,18 @@ The workflows run `node <home>/cache/pixelfactoryio/theway-workflows/<commit>/sc
 | `archive` | Moves a finished change to the archive. A change with open tasks stays where it is. | One or more change IDs |
 | `document` | Writes architecture docs for the project in `docs/architecture/`. | None |
 
+## Documentation
+
+- [Workflows](docs/workflows.md): each workflow's input, its steps and who does them, when it stops, the files it reads and writes, and the checks of a `fix-` change.
+- [Changes](docs/changes.md): change IDs, series, the change folder, the tasks and their states, the archive.
+- [Standards](docs/standards.md): the standards the prompts follow, the three they name, `applies_to` and its phases, how to change a standard.
+- [TAMM](docs/tamm.md): the four risk dimensions, the risk levels and the hardpoints table of a spec.
+- [The changes script](docs/script.md): the commands of `scripts/changes.mjs`, their output and their errors.
+- [The engineering and develop workflows](docs/examples/full-change.md): one request to a small API, from the spec to the run report.
+- [The engineering-light workflow](docs/examples/light-fix.md): a small fix, with its regression test run before the fix.
+- [A series](docs/examples/series.md): three dependent changes through `agents`, with stacked pull requests.
+- [A blocked run](docs/examples/blocked-run.md): a request that holds a decision, and the run that stops on it.
+
 ## Running a workflow
 
 Run a workflow by its path in this repository and the version to use, here `engineering` at `v1`:
@@ -51,7 +63,7 @@ description: Investigate a request and write its spec and tasks, then review the
 uses: pixelfactoryio/theway-workflows/workflows/engineering.yaml@v1
 ```
 
-Then run `/theway:workflow --workflow engineering <request>`. theway 0.30 installs workflows of its own under the names `engineering`, `engineering-light`, `develop` and `agents`, and a workflow of yours with the same name replaces that file.
+Then run `/theway:workflow --workflow engineering <request>`. If your theway home still holds the workflows theway 0.30 installed under the names `engineering`, `engineering-light`, `develop` and `agents`, a workflow of yours with the same name replaces that file.
 
 ## Series
 
@@ -67,7 +79,7 @@ Merge the pull requests in order. Before you merge one with its branch deleted, 
 
 ## Standards
 
-The workflows follow the standards in this repository's `standards/` folder: `commits.md` names the branch, the commits and the pull request, `git-host.md` gives the `git` and `gh` commands, `develop.md` says how a change is implemented and verified, and `interaction.md`, `core-principles.md`, `quality.md`, `sre.md` and `web-development.md` hold the other rules. The prompts of these workflows read them from the commit the workflows are locked to, not from `<home>/standards/`, so the standards theway 0.30 installs there do not change what these prompts follow. Two files of the theway home still apply: `/theway:workflow` follows `<home>/standards/interaction.md` for the steps it runs in the session, and puts the authority text that `theway authority` prints at the start of every agent step.
+The workflows follow the standards in this repository's `standards/` folder: `commits.md` names the branch, the commits and the pull request, `git-host.md` gives the `git` and `gh` commands, `develop.md` says how a change is implemented and verified, and `interaction.md`, `core-principles.md`, `quality.md`, `sre.md` and `web-development.md` hold the other rules. The prompts of these workflows read them from the commit the workflows are locked to, never from the theway home. With theway 0.30, `/theway:workflow` also follows `<home>/standards/interaction.md` for the steps it runs in the session. `/theway:workflow` puts the authority text that `theway authority` prints at the start of every agent step.
 
 To change one of this repository's standards, change it in your own copy of this repository and run the workflows of your copy by their path there, such as `you/theway-workflows/workflows/engineering.yaml@main`.
 
@@ -83,7 +95,7 @@ While the folder is ignored, `git clean -fdx` deletes it, `git stash -a` puts it
 
 In a linked worktree, the workflows use the main worktree's `.changes/`. Outside a git repository, they use `.changes/` in the current directory.
 
-Changes written with theway 0.30's own workflows are in `<home>/projects/<key>/changes/`, where `theway project` prints `<home>/projects/<key>` as `dir`. To move them, run from the root of your repository, with `<dir>` that folder:
+Changes written with the workflows theway 0.30 installed are in `<home>/projects/<key>/changes/`, where `theway project` prints `<home>/projects/<key>` as `dir`. To move them, run from the root of your repository, with `<dir>` that folder:
 
 ```sh
 mkdir .changes
