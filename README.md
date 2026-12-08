@@ -4,7 +4,7 @@ Asked for a change in one line, Claude Code makes its decisions while it writes 
 
 ## Requirements
 
-- [theway](https://github.com/pixelfactoryio/theway) 0.30.0 or later.
+- [theway](https://github.com/pixelfactoryio/theway) 0.32.0 or later.
 - Node 22 or later: the workflows run a script with `node`.
 - `git`: the script uses it to find the root of your repository.
 - The `gh` CLI, signed in, for the `agents` workflow: it opens the pull request and waits for its checks.
@@ -47,10 +47,10 @@ The workflows run `node <home>/cache/pixelfactoryio/theway-workflows/<commit>/sc
 
 ## Running a workflow
 
-Run a workflow by its path in this repository and the version to use, here `engineering` at `v1`:
+Run a workflow by its name in this repository and the version to use, here `engineering` at `v1`:
 
 ```text
-/theway:workflow --workflow pixelfactoryio/theway-workflows/workflows/engineering.yaml@v1 <request>
+/theway:workflow pixelfactoryio/theway-workflows/engineering@v1 <request>
 ```
 
 The first run records the commit `v1` names at that time, and every later run uses that commit, even after `v1` moves.
@@ -60,17 +60,17 @@ To run it under a short name, write a workflow of yours that points to it, such 
 ```yaml
 version: theway.workflow/v1beta1
 description: Investigate a request and write its spec and tasks, then review them
-uses: pixelfactoryio/theway-workflows/workflows/engineering.yaml@v1
+uses: pixelfactoryio/theway-workflows/engineering@v1
 ```
 
-Then run `/theway:workflow --workflow engineering <request>`. If your theway home still holds the workflows theway 0.30 installed under the names `engineering`, `engineering-light`, `develop` and `agents`, a workflow of yours with the same name replaces that file.
+Then run `/theway:workflow engineering <request>`. If your theway home still holds the workflows theway 0.30 installed under the names `engineering`, `engineering-light`, `develop` and `agents`, a workflow of yours with the same name replaces that file.
 
 ## Series
 
 The changes of a series have IDs ending in `-01`, `-02` and so on. Several change IDs given to `agents` run in order:
 
 ```text
-/theway:workflow --workflow pixelfactoryio/theway-workflows/workflows/agents.yaml@v1 add-cache-01 add-cache-02
+/theway:workflow pixelfactoryio/theway-workflows/agents@v1 add-cache-01 add-cache-02
 ```
 
 While the previous change's pull request is open, the next change's branch starts from the previous change's branch, and its pull request is based on it, so it shows only its own commits. Once that pull request is merged or closed, the next change starts from the default branch. A change that is blocked or fails stops the ones after it.
@@ -81,7 +81,7 @@ Merge the pull requests in order. Before you merge one with its branch deleted, 
 
 The workflows follow the standards in this repository's `standards/` folder: `commits.md` names the branch, the commits and the pull request, `git-host.md` gives the `git` and `gh` commands, `develop.md` says how a change is implemented and verified, and `interaction.md`, `core-principles.md`, `quality.md`, `sre.md` and `web-development.md` hold the other rules. The prompts of these workflows read them from the commit the workflows are locked to, never from the theway home. With theway 0.30, `/theway:workflow` also follows `<home>/standards/interaction.md` for the steps it runs in the session. `/theway:workflow` puts the authority text that `theway authority` prints at the start of every agent step.
 
-To change one of this repository's standards, change it in your own copy of this repository and run the workflows of your copy by their path there, such as `you/theway-workflows/workflows/engineering.yaml@main`.
+To change one of this repository's standards, change it in your own copy of this repository and run the workflows of your copy by their name there, such as `you/theway-workflows/engineering@main`.
 
 ## Changes
 

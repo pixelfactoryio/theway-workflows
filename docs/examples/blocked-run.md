@@ -7,7 +7,7 @@ Some requests hold a choice that only you can make. Settled silently, it ends up
 ## Request
 
 ```text
-/theway:workflow --workflow pixelfactoryio/theway-workflows/workflows/engineering-light.yaml@v1 update-shared-rate-limits: share the rate limit across instances
+/theway:workflow pixelfactoryio/theway-workflows/engineering-light@v1 update-shared-rate-limits: share the rate limit across instances
 ```
 
 ## Report
@@ -15,7 +15,7 @@ Some requests hold a choice that only you can make. Settled silently, it ends up
 In the first step, Claude runs the escalation check before it writes a file, finds a decision, and answers `blocked`. A decision is a choice the code, the docs and the request do not settle. No change file is written, and the review does not run.
 
 ```text
-Workflow: pixelfactoryio/theway-workflows/workflows/engineering-light.yaml@v1 (/home/you/.theway/cache/pixelfactoryio/theway-workflows/<commit>/workflows/engineering-light.yaml)
+Workflow: pixelfactoryio/theway-workflows/engineering-light@v1 (/home/you/.theway/cache/pixelfactoryio/theway-workflows/<commit>/workflows/engineering-light.yaml)
 - 1.scaffold-light: blocked
 
 1.scaffold-light: blocked
@@ -27,7 +27,7 @@ escalated: the limiter keeps its counters in a Map per process (src/rate-limit.j
 The report names the `engineering` workflow:
 
 ```text
-/theway:workflow --workflow pixelfactoryio/theway-workflows/workflows/engineering.yaml@v1 update-shared-rate-limits: share the rate limit across instances
+/theway:workflow pixelfactoryio/theway-workflows/engineering@v1 update-shared-rate-limits: share the rate limit across instances
 ```
 
 `scaffold` meets the same choice. It records the store as an open point in `spec.md` and answers `blocked` with the question, before the review. The spec opens with:

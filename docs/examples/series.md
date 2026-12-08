@@ -7,7 +7,7 @@ A feature that takes several dependent changes is hard to review as one pull req
 ## Request
 
 ```text
-/theway:workflow --workflow pixelfactoryio/theway-workflows/workflows/engineering.yaml@v1 add-user-auth as a series: password storage, the login endpoint, docs
+/theway:workflow pixelfactoryio/theway-workflows/engineering@v1 add-user-auth as a series: password storage, the login endpoint, docs
 ```
 
 ## Member IDs
@@ -34,7 +34,7 @@ Claude assigns the IDs in dependency order and writes one change per member, in 
 The two reviewers read the three members together.
 
 ```text
-Workflow: pixelfactoryio/theway-workflows/workflows/engineering.yaml@v1 (/home/you/.theway/cache/pixelfactoryio/theway-workflows/<commit>/workflows/engineering.yaml)
+Workflow: pixelfactoryio/theway-workflows/engineering@v1 (/home/you/.theway/cache/pixelfactoryio/theway-workflows/<commit>/workflows/engineering.yaml)
 - 1.scaffold: pass
 - 2.spec-review[prompts/grounding.md]: pass
 - 2.spec-review[prompts/implementability.md]: pass
@@ -58,7 +58,7 @@ Workflow: pixelfactoryio/theway-workflows/workflows/engineering.yaml@v1 (/home/y
 A series runs through `agents`, which opens a pull request per change.
 
 ```text
-/theway:workflow --workflow pixelfactoryio/theway-workflows/workflows/agents.yaml@v1 add-user-auth-01 add-user-auth-02 add-user-auth-03
+/theway:workflow pixelfactoryio/theway-workflows/agents@v1 add-user-auth-01 add-user-auth-02 add-user-auth-03
 ```
 
 The workflow runs once per change, in order, and asks nothing between two runs. The `branch` step of each run picks the base: while the previous member's pull request is open (`PR state` in `git-host.md` prints `OPEN`), the next branch starts from the previous member's branch, and its pull request is based on it, so it shows only its own commits.
@@ -72,7 +72,7 @@ The workflow runs once per change, in order, and asks nothing between two runs. 
 The report of the second run:
 
 ```text
-Workflow: pixelfactoryio/theway-workflows/workflows/agents.yaml@v1 (/home/you/.theway/cache/pixelfactoryio/theway-workflows/<commit>/workflows/agents.yaml)
+Workflow: pixelfactoryio/theway-workflows/agents@v1 (/home/you/.theway/cache/pixelfactoryio/theway-workflows/<commit>/workflows/agents.yaml)
 - 1.branch: pass
 - 2.implement: pass
 - 3.review[prompts/conformance.md]: pass
