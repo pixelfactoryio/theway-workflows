@@ -1,0 +1,40 @@
+version: theway.workflow/v1beta1
+description: Audit code through the code lenses, fix what the triage confirms and open its PR
+inputs:
+  change:
+    description: The audit change ID (e.g. refactor-preview-config-audit)
+    required: true
+    pattern: "^[a-z0-9]+(-[a-z0-9]+)*$"
+runs-on: agents
+steps:
+  - uses: prompts/code-audit-brief.md
+    runs-on: session
+    with:
+      change: ${{ inputs.change }}
+  - uses: prompts/branch.md
+    runs-on: session
+    with:
+      change: ${{ inputs.change }}
+  - uses: prompts/code-audit-review.md
+    matrix:
+      lens: [prompts/code-lens-handrolled.md, prompts/code-lens-slop.md, prompts/code-lens-overengineering.md, prompts/code-lens-tests.md]
+    with:
+      change: ${{ inputs.change }}
+      lens: ${{ matrix.lens }}
+  - uses: prompts/triage.md
+    with:
+      change: ${{ inputs.change }}
+    on-fail:
+      uses: prompts/fix-review.md
+      with:
+        change: ${{ inputs.change }}
+    tries: 1
+  - uses: prompts/audit-done.md
+    with:
+      change: ${{ inputs.change }}
+  - uses: prompts/open-pr.md
+    with:
+      change: ${{ inputs.change }}
+  - uses: prompts/ci.md
+    on-fail: prompts/fix-ci.md
+    tries: 2

@@ -169,6 +169,131 @@ Commits go only on the feature branch. No step force-pushes, pushes the default 
 | Writes | Commits on the feature branch, the ticked tasks of `change.yaml`, `notes.md` (`fix-review` adds each finding and its fix), the pushed branch and its pull request. |
 | Commit subject | `type(scope): description`, named as `commits.md` says. A breaking change is `type(scope)!: description`, never `type!(scope):`. |
 
+## code-audit
+
+Audits code as it stands through four code lenses, fixes the findings that are real and opens the pull request. Claude settles the audit's scope with you first. It needs the `gh` CLI, signed in.
+
+```text
+/theway:workflow pixelfactoryio/theway-workflows/code-audit@v1 <change-id>
+```
+
+**Input:** one change ID. The request is your messages before the run.
+
+| Step | Done by | Does |
+|---|---|---|
+| `code-audit-brief` | Session | Checks the ID with `validate-id` and gets the change folder from `path`. Settles with you, asking only what the request and the repository do not answer: the code (a git range or a list of paths), the lenses (all four by default), the intent sources (specs, notes or docs that say what the code must do) and what stays (public contracts and anything the audit must not change without your yes). Writes a light `spec.md` (Problem, Scope, Change, Success Criteria) and a `change.yaml` with one task, fix the findings the triage confirms, checked with `change`. |
+| `branch` | Session | As in `agents`. |
+| `code-audit-review` | Agents, four runs | Audits the code the Scope names as it stands on the feature branch, with the code that calls it or that it calls, one run per lens: `prompts/code-lens-handrolled.md` (logic that re-implements a library or a helper), `prompts/code-lens-slop.md` (AI slop), `prompts/code-lens-overengineering.md` (over-engineering) and `prompts/code-lens-tests.md` (unnecessary tests). Reports each finding with its evidence, the fix it calls for and a confidence. A lens that the spec's Scope does not list answers `pass` with "lens not in scope". Edits nothing, and always answers `pass` with its findings. |
+| `triage` | Agents | As in `agents`. |
+| `fix-review` | Agents, the fix of `triage`, once | As in `agents`. |
+| `audit-done` | Agents | Ticks task 1 with `task done` once the triage has passed. Edits, commits and pushes nothing. |
+| `open-pr` | Agents | As in `agents`. |
+| `ci` | Agents | As in `agents`. |
+| `fix-ci` | Agents, the fix of `ci`, up to twice | As in `agents`. |
+
+**Stops:**
+
+| When | Result |
+|---|---|
+| An ID that `validate-id` refuses | `code-audit-brief` answers `blocked` with the reason it prints. |
+| You stop the run, or a point cannot be settled | `code-audit-brief` answers `blocked` with the open question. |
+| A finding whose fix would change what the Scope says stays | The reviewer reports it as needing your decision. |
+| The triage confirms no finding | No commit is made on the feature branch, and `open-pr` answers `fail` when the push or the pull request is refused. |
+| `audit-done`: `task done` exits 1 | `fail`, with the error lines. |
+| `branch`, `triage`, `fix-review`, `open-pr`, `ci`, `fix-ci` | They stop as in `agents`. |
+
+**Files:**
+
+| | |
+|---|---|
+| Reads | Your repository's code, the intent sources the Scope lists, the change folder, the standards of the `develop` phase, and the reports of the steps before. |
+| Writes | `.changes/<change-id>/spec.md` and `change.yaml`, the ticked task, `notes.md` (`fix-review` adds each finding and its fix), the commits of the fixes on the feature branch, the pushed branch and its pull request. The reviewers write nothing. |
+
+## site-audit
+
+Audits a site as it stands through six design lenses, fixes the findings that are real and the issues you already saw, and opens the pull request. Claude settles the audit's scope with you first. It needs the `gh` CLI, signed in, and the tools of the README's [Requirements](../README.md#requirements).
+
+```text
+/theway:workflow pixelfactoryio/theway-workflows/site-audit@v1 <change-id>
+```
+
+**Input:** one change ID. The request is your messages before the run.
+
+| Step | Done by | Does |
+|---|---|---|
+| `site-audit-brief` | Session | Checks the ID with `validate-id` and gets the change folder from `path`. Settles with you, asking only what the request and the repository do not answer: the surface (the pages, and the live URL when it is deployed), the lenses (all six by default), the fact source every product claim is checked against, what stays (locked parts and the checks that guard them), the design record (`DESIGN.md`, `PRODUCT.md`), the known issues you already saw, and the widths and themes. Writes a light `spec.md` (Problem, Scope, Known issues, Change, Success Criteria) and a `change.yaml` with one task, fix the findings the triage confirms, checked with `change`. |
+| `branch` | Session | As in `agents`. |
+| `site-audit-review` | Agents, six runs | Audits the surface the Scope names as it stands on the feature branch: its source, its built output and the live site when the spec gives its URL. One run per lens: `prompts/design-lens-finish.md`, `prompts/design-lens-polish.md`, `prompts/design-lens-interaction.md`, `prompts/design-lens-copy.md`, `prompts/design-lens-seo.md` (SEO and meta) and `prompts/design-lens-system.md`. Reports as `prompts/design-lens-findings.md` says: how it was run, the lens score, then each finding with its severity, the rule it breaks, its evidence and one correction. A lens that the spec's Scope does not list answers `pass` with "lens not in scope". Edits nothing, and always answers `pass` with its findings. |
+| `triage` | Agents | As in `agents`. |
+| `fix-review` | Agents, the fix of `triage`, once | As in `agents`. |
+| `audit-done` | Agents | Ticks task 1 with `task done` once the triage has passed. Edits, commits and pushes nothing. |
+| `open-pr` | Agents | As in `agents`. |
+| `ci` | Agents | As in `agents`. |
+| `fix-ci` | Agents, the fix of `ci`, up to twice | As in `agents`. |
+
+Each issue of the spec's `## Known issues` is reported by the lens it falls under as a finding of at least P1, with its evidence measured on the surface.
+
+**Stops:**
+
+| When | Result |
+|---|---|
+| An ID that `validate-id` refuses | `site-audit-brief` answers `blocked` with the reason it prints. |
+| You stop the run, or a point cannot be settled | `site-audit-brief` answers `blocked` with the open question. |
+| A fix that would touch a locked part | The reviewer reports it as needing your decision. |
+| The triage confirms no finding | No commit is made on the feature branch, and `open-pr` answers `fail` when the push or the pull request is refused. |
+| `audit-done`: `task done` exits 1 | `fail`, with the error lines. |
+| `branch`, `triage`, `fix-review`, `open-pr`, `ci`, `fix-ci` | They stop as in `agents`. |
+
+**Files:**
+
+| | |
+|---|---|
+| Reads | Your repository's source and built output, the live site when the spec gives its URL, the fact source, `DESIGN.md` and `PRODUCT.md` when present, the change folder, the standards of the `develop` phase, and the reports of the steps before. |
+| Writes | `.changes/<change-id>/spec.md` and `change.yaml`, the ticked task, `notes.md` (`fix-review` adds each finding and its fix), the commits of the fixes on the feature branch, the pushed branch and its pull request. The reviewers write nothing; their probes write only to a `mktemp -d` folder. |
+
+## site-design
+
+Designs or redesigns a site with you: Claude settles the brief and the visual direction, builds the design until you approve it, then agents review it through six design lenses, fix the findings that are real, write `DESIGN.md` and open the pull request. It needs the `gh` CLI, signed in, and the tools of the README's [Requirements](../README.md#requirements).
+
+```text
+/theway:workflow pixelfactoryio/theway-workflows/site-design@v1 <change-id>
+```
+
+**Input:** one change ID. The request is your messages before the run.
+
+| Step | Done by | Does |
+|---|---|---|
+| `design-brief` | Session | Checks the ID with `validate-id` and gets the change folder from `path`; when its `spec.md` exists, continues that design. Settles with you, in single questions: the surface and its mode, the audience and the one action, tone and voice, what stays, the fact source, references and anti-references, and private material. Writes `spec.md` (Brief, Locked, Fact source, References, Private material, Direction, Approved build, Success Criteria) and a `change.yaml` with four tasks, checked with `change`, then asks for your yes. |
+| `design-direction` | Session | Runs the direction round of the `impeccable:impeccable` skill when it is available, or proposes two or three directions itself, as images or mockups whenever it can, and iterates until you pick one and name its craft bar. Writes the chosen direction into the spec and ticks task 1. |
+| `branch` | Session | As in `agents`. |
+| `design-build` | Session | Builds the direction on the feature branch, runs the project's dev server and iterates with you until you approve the build. Then records the approved build in the spec, runs the project's CI commands that run locally, commits the build only after your approval, and ticks task 2. Does not push. |
+| `review` | Agents, six runs | The `review` step of `agents`, run with the six design lenses: `prompts/design-lens-finish.md`, `prompts/design-lens-polish.md`, `prompts/design-lens-interaction.md`, `prompts/design-lens-copy.md`, `prompts/design-lens-seo.md` and `prompts/design-lens-system.md`. |
+| `triage` | Agents | As in `agents`. |
+| `fix-review` | Agents, the fix of `triage`, once | As in `agents`. |
+| `design-document` | Agents | Writes `DESIGN.md` from what the feature branch ships, checking every value in the code, commits it as a `docs` commit, and ticks tasks 3 and 4. Does not push. |
+| `open-pr` | Agents | As in `agents`. |
+| `ci` | Agents | As in `agents`. |
+| `fix-ci` | Agents, the fix of `ci`, up to twice | As in `agents`. |
+
+**Stops:**
+
+| When | Result |
+|---|---|
+| An ID that `validate-id` refuses | `design-brief` answers `blocked` with the reason it prints. |
+| You stop the run, or a point cannot be settled | `design-brief` answers `blocked` with the open question. |
+| You stop the run | `design-direction` answers `blocked` with where it stopped. |
+| You stop the run, or a decision is open | `design-build` answers `blocked` with the options. |
+| A check fails and cannot pass | `design-build` answers `fail` with its output. |
+| The impeccable detector still reports a finding that documenting cannot resolve | `design-document` answers `fail` with its output. |
+| `branch`, `review`, `triage`, `fix-review`, `open-pr`, `ci`, `fix-ci` | They stop as in `agents`. |
+
+**Files:**
+
+| | |
+|---|---|
+| Reads | Your repository's code, the fact source, `PRODUCT.md` and `DESIGN.md` when present, the change folder, the standards of the `develop` phase, and the reports of the steps before. |
+| Writes | `.changes/<change-id>/spec.md` and `change.yaml`, the ticked tasks, `notes.md` (`fix-review` adds each finding and its fix), the commits of the build, of the fixes and of `DESIGN.md` on the feature branch, the pushed branch and its pull request. With the `impeccable:impeccable` skill and no `PRODUCT.md`, `design-brief` writes one, committed or kept local as you choose. |
+
 ## list
 
 Lists the active and archived changes of the project.

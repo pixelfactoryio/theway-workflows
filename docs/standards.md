@@ -39,7 +39,7 @@ Every other standard applies to the phases its `applies_to` header lists, and to
 | Phase | Read by |
 |---|---|
 | `engineering` | The steps of `engineering` and `engineering-light` |
-| `develop` | The steps of `develop` and `agents` |
+| `develop` | The steps of `develop` and `agents`, and the steps of `code-audit`, `site-audit` and `site-design` that read `prompts/change.md` or run `context develop` |
 | `document` | The step of `document` |
 
 ```markdown

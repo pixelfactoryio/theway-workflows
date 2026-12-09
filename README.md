@@ -7,7 +7,8 @@ Asked for a change in one line, Claude Code makes its decisions while it writes 
 - [theway](https://github.com/pixelfactoryio/theway) 0.32.0 or later.
 - Node 22 or later: the workflows run a script with `node`.
 - `git`: the script uses it to find the root of your repository.
-- The `gh` CLI, signed in, for the `agents` workflow: it opens the pull request and waits for its checks.
+- The `gh` CLI, signed in, for the `agents`, `code-audit`, `site-audit` and `site-design` workflows: each opens a pull request and waits for its checks.
+- For `site-design` and `site-audit`: a headless browser the agents can run, to render the pages at each width, and `curl`. Used when present and skipped otherwise: the `impeccable:impeccable` skill and the `impeccable` detector, the Inspo MCP and Lighthouse. The design prompts prefer ReUI, then shadcn, then the project's own components, to a hand-built element.
 
 ## Permission rule
 
@@ -29,6 +30,9 @@ The workflows run `node <home>/cache/pixelfactoryio/theway-workflows/<commit>/sc
 | `engineering-light` | The same for a small change with nothing to decide: a short spec, 1 to 3 tasks and one reviewer. A request that holds a decision stops the run as `blocked`, with the advice to run `engineering`. | The request |
 | `develop` | Claude does the tasks of a change in your session, on the working tree, and commits nothing. | One or more change IDs |
 | `agents` | Claude creates the feature branch. Agents do the tasks and commit, two agents review the diff, an agent checks which findings are real and an agent fixes those, once. An agent opens the pull request, and an agent fixes failed checks, up to twice. | One or more change IDs |
+| `code-audit` | Claude settles the audit's scope with you and writes its change, then creates the feature branch. Four agents audit the code as it stands, one per lens: hand-rolled logic, AI slop, over-engineering and unnecessary tests. An agent checks which findings are real and an agent fixes those, once. An agent opens the pull request, and an agent fixes failed checks, up to twice. | One change ID |
+| `site-audit` | The same for a site, with six lenses: finish, polish, interaction, copy, SEO and meta, and system. The issues you already saw are fixed too. | One change ID |
+| `site-design` | Claude settles the brief and the visual direction with you, creates the feature branch and builds the design with you until you approve it. Six agents review the diff, one per lens, an agent checks which findings are real and an agent fixes those, once. An agent writes `DESIGN.md` from the build, an agent opens the pull request, and an agent fixes failed checks, up to twice. | One change ID |
 | `list` | Lists the active and archived changes of the project. | None |
 | `archive` | Moves a finished change to the archive. A change with open tasks stays where it is. | One or more change IDs |
 | `document` | Writes architecture docs for the project in `docs/architecture/`. | None |
