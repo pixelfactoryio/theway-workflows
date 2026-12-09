@@ -7,7 +7,7 @@ A one-line request leaves the limit, the exemption, the response and the memory 
 ## Request
 
 ```text
-/theway:workflow --workflow pixelfactoryio/theway-workflows/workflows/engineering.yaml@v1 add rate limiting, 60 requests per minute per IP, /health exempt
+/theway:workflow pixelfactoryio/theway-workflows/engineering@v1 add rate limiting, 60 requests per minute per IP, /health exempt
 ```
 
 ## Spec
@@ -128,7 +128,7 @@ tasks:
 ## Run
 
 ```text
-/theway:workflow --workflow pixelfactoryio/theway-workflows/workflows/develop.yaml@v1 add-rate-limiting
+/theway:workflow pixelfactoryio/theway-workflows/develop@v1 add-rate-limiting
 ```
 
 Claude does the tasks in your session, on the working tree, ticks each one with `task done`, and commits nothing.
@@ -209,7 +209,7 @@ export function createRateLimiter({ limit, windowMs, now }) {
 ## Report
 
 ```text
-Workflow: pixelfactoryio/theway-workflows/workflows/develop.yaml@v1 (/home/you/.theway/cache/pixelfactoryio/theway-workflows/<commit>/workflows/develop.yaml)
+Workflow: pixelfactoryio/theway-workflows/develop@v1 (/home/you/.theway/cache/pixelfactoryio/theway-workflows/<commit>/workflows/develop.yaml)
 - 1.implement: pass
 
 1.implement: pass

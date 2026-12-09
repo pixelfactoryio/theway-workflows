@@ -7,7 +7,7 @@ A small bug with a known cause does not need a full spec, a risk table and two r
 ## Request
 
 ```text
-/theway:workflow --workflow pixelfactoryio/theway-workflows/workflows/engineering-light.yaml@v1 fix-health-query-limited: GET /health?probe=1 counts against the rate limit
+/theway:workflow pixelfactoryio/theway-workflows/engineering-light@v1 fix-health-query-limited: GET /health?probe=1 counts against the rate limit
 ```
 
 The form `<change-id>: <request>` names the change ID.
@@ -76,7 +76,7 @@ tasks:
 ## Engineering report
 
 ```text
-Workflow: pixelfactoryio/theway-workflows/workflows/engineering-light.yaml@v1 (/home/you/.theway/cache/pixelfactoryio/theway-workflows/<commit>/workflows/engineering-light.yaml)
+Workflow: pixelfactoryio/theway-workflows/engineering-light@v1 (/home/you/.theway/cache/pixelfactoryio/theway-workflows/<commit>/workflows/engineering-light.yaml)
 - 1.scaffold-light: pass
 - 2.spec-review: pass
 - 3.spec-triage: pass
@@ -88,7 +88,7 @@ Workflow: pixelfactoryio/theway-workflows/workflows/engineering-light.yaml@v1 (/
 ## Run
 
 ```text
-/theway:workflow --workflow pixelfactoryio/theway-workflows/workflows/develop.yaml@v1 fix-health-query-limited
+/theway:workflow pixelfactoryio/theway-workflows/develop@v1 fix-health-query-limited
 ```
 
 With a light spec, Claude runs the regression test before it writes the fix.
@@ -115,7 +115,7 @@ $ node --test --test-name-pattern="query string" test/
 ## Run report
 
 ```text
-Workflow: pixelfactoryio/theway-workflows/workflows/develop.yaml@v1 (/home/you/.theway/cache/pixelfactoryio/theway-workflows/<commit>/workflows/develop.yaml)
+Workflow: pixelfactoryio/theway-workflows/develop@v1 (/home/you/.theway/cache/pixelfactoryio/theway-workflows/<commit>/workflows/develop.yaml)
 - 1.implement: pass
 
 1.implement: pass

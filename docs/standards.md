@@ -66,6 +66,6 @@ changes: warning: <path>: applies_to must list engineering, develop and/or docum
 
 ## Changing a standard
 
-To change, add or remove a standard, change the `standards/` folder in your own copy of this repository, and run the workflows of that copy by their path there, such as `you/theway-workflows/workflows/engineering.yaml@main`. See [Standards](../README.md#standards).
+To change, add or remove a standard, change the `standards/` folder in your own copy of this repository, and run the workflows of that copy by their name there, such as `you/theway-workflows/engineering@main`. See [Standards](../README.md#standards).
 
 A new `git-host.md` keeps the eight headings and changes the commands under them. The workflows read the standards of the commit they are locked to: after a change to your copy, move the lock to the new commit, as [Versions](../README.md#versions) shows for `v1`.

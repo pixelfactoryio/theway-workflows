@@ -2,10 +2,10 @@
 
 Asked for a change in one line, Claude decides as it codes, and nothing says in advance which steps run, who does them, or when the work stops for you. Each workflow of this repository fixes that: a list of steps, each done by Claude in your session or by an agent, each ending with `pass`, `fail` or `blocked`. This page gives, for each workflow, its input, its steps, the cases where it stops, and the files it reads and writes.
 
-A workflow runs by its path in this repository and a version:
+A workflow runs by its name in this repository and a version:
 
 ```text
-/theway:workflow --workflow pixelfactoryio/theway-workflows/workflows/<name>.yaml@v1 <arguments>
+/theway:workflow pixelfactoryio/theway-workflows/<name>@v1 <arguments>
 ```
 
 A pointer gives a workflow a short name: see [Running a workflow](../README.md#running-a-workflow).
@@ -27,8 +27,8 @@ See [results](https://pixelfactoryio.github.io/theway/docs/concepts/results/). E
 Investigates a request and writes its [change](./changes.md): a spec and its ordered tasks. Two agents review them, an agent checks which findings are real, and an agent fixes those, once. Claude writes no code, creates no branch and makes no commit.
 
 ```text
-/theway:workflow --workflow pixelfactoryio/theway-workflows/workflows/engineering.yaml@v1 <request>
-/theway:workflow --workflow pixelfactoryio/theway-workflows/workflows/engineering.yaml@v1 <change-id>: <request>
+/theway:workflow pixelfactoryio/theway-workflows/engineering@v1 <request>
+/theway:workflow pixelfactoryio/theway-workflows/engineering@v1 <change-id>: <request>
 ```
 
 **Input:** `request`, every argument joined. The form `<change-id>: <request>` names the change ID, and the run writes over that change's existing files. Action words in the request ("rename X", "try the fix") say what the spec plans, never something to do now.
@@ -67,7 +67,7 @@ The run keeps no state: after a stop, run it again with the missing information.
 The same for a small change with nothing to decide (a known cause, a local change, no public contract change): a short spec, 1 to 3 tasks and one reviewer.
 
 ```text
-/theway:workflow --workflow pixelfactoryio/theway-workflows/workflows/engineering-light.yaml@v1 <request>
+/theway:workflow pixelfactoryio/theway-workflows/engineering-light@v1 <request>
 ```
 
 **Input:** `request`, as for `engineering`.
@@ -98,7 +98,7 @@ A request that contradicts a standard is a decision to make. A public contract c
 Does the tasks of a change in your session, on the working tree, and commits nothing.
 
 ```text
-/theway:workflow --workflow pixelfactoryio/theway-workflows/workflows/develop.yaml@v1 <change-id>...
+/theway:workflow pixelfactoryio/theway-workflows/develop@v1 <change-id>...
 ```
 
 **Input:** one or more change IDs. The workflow runs once per ID, in order, with no question between two runs. A run that is blocked or failed stops the IDs after it.
@@ -126,7 +126,7 @@ Does the tasks of a change in your session, on the working tree, and commits not
 Creates the feature branch, then agents do the tasks and commit, review the diff, fix the confirmed findings, open the pull request and fix failed checks. It needs the `gh` CLI, signed in.
 
 ```text
-/theway:workflow --workflow pixelfactoryio/theway-workflows/workflows/agents.yaml@v1 <change-id>...
+/theway:workflow pixelfactoryio/theway-workflows/agents@v1 <change-id>...
 ```
 
 **Input:** one or more change IDs, as for `develop`. Several IDs of one series run in order: see [Series](../README.md#series).
@@ -174,7 +174,7 @@ Commits go only on the feature branch. No step force-pushes, pushes the default 
 Lists the active and archived changes of the project.
 
 ```text
-/theway:workflow --workflow pixelfactoryio/theway-workflows/workflows/list.yaml@v1
+/theway:workflow pixelfactoryio/theway-workflows/list@v1
 ```
 
 **Input:** none.
@@ -192,7 +192,7 @@ Lists the active and archived changes of the project.
 Moves a finished change to the archive.
 
 ```text
-/theway:workflow --workflow pixelfactoryio/theway-workflows/workflows/archive.yaml@v1 <change-id>...
+/theway:workflow pixelfactoryio/theway-workflows/archive@v1 <change-id>...
 ```
 
 **Input:** one or more change IDs, one run per ID.
@@ -215,7 +215,7 @@ Moves a finished change to the archive.
 Writes architecture docs for the project.
 
 ```text
-/theway:workflow --workflow pixelfactoryio/theway-workflows/workflows/document.yaml@v1
+/theway:workflow pixelfactoryio/theway-workflows/document@v1
 ```
 
 **Input:** none.
