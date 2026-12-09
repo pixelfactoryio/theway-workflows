@@ -1,0 +1,12 @@
+# Design Lens: System
+
+Check that the surface and its design record agree, and that the project's checks hold. In a review, check the diff; in an audit, the whole surface. Report as `prompts/design-lens-findings.md` says.
+
+- **Detector:** when the impeccable detector is available (`impeccable detect --json <style and markup files>`), run it on the page's style and markup files and report each finding it prints.
+- **`DESIGN.md` drift:** every color, type role (size, weight, spacing), radius, shadow and spacing step the code uses is described in `DESIGN.md`, and every value `DESIGN.md` states exists in the code. Compare both ways and report each mismatch with its file and line on both sides. Its sidecar (for example `.impeccable/design.json`), when present, agrees too.
+- **One component per element:** list every instance of each kind of element the surface repeats (editors, chips and badges, status marks, rows, panels, sidebars, headers, menus, empty states) with file and line. Instances that render the same thing from different code, or the same component with diverging local overrides, are a finding; the correction names the one shared component to keep. A hand-built element where the project's library (ReUI, then shadcn) or its own components already provide one is a finding; never two primitive systems in one interaction.
+- **Navigation primitives:** the sidebar and panels use the library's primitives (for shadcn, `SidebarProvider` and `Sidebar`, not a custom fixed `div`); the collapsed state is a deliberate icon rail with no empty band beside it; a resizable sidebar or panel uses the library's resizable primitive (its edge dragged, no grip at rest, a click on it collapses), a minimum and a maximum, and remembers its width.
+- **Tokens:** values that repeat in the page's CSS come from its tokens or custom properties; illustration tokens match the page's where the design record says they do.
+- **Accessibility basics:** text contrast meets WCAG AA in every theme the project ships; focus is visible on every interactive element; images and illustrations have alternatives; the heading order has no gaps.
+- **Checks:** the project's CI commands that run locally (build, typecheck, lint, tests; visual or rehearsal gates when they run locally) pass; report each failure with its output.
+- **Private material:** nothing under the folders the spec or `.gitignore` marks as private is tracked (`git ls-files`), and no private value from them appears in tracked files.

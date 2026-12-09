@@ -1,0 +1,48 @@
+version: theway.workflow/v1beta1
+description: Design or redesign a site with the user, review it through design lenses, document it and open its PR
+inputs:
+  change:
+    description: The design change ID (e.g. update-site-redesign)
+    required: true
+    pattern: "^[a-z0-9]+(-[a-z0-9]+)*$"
+runs-on: agents
+steps:
+  - uses: prompts/design-brief.md
+    runs-on: session
+    with:
+      change: ${{ inputs.change }}
+  - uses: prompts/design-direction.md
+    runs-on: session
+    with:
+      change: ${{ inputs.change }}
+  - uses: prompts/branch.md
+    runs-on: session
+    with:
+      change: ${{ inputs.change }}
+  - uses: prompts/design-build.md
+    runs-on: session
+    with:
+      change: ${{ inputs.change }}
+  - uses: prompts/review.md
+    matrix:
+      lens: [prompts/design-lens-finish.md, prompts/design-lens-polish.md, prompts/design-lens-interaction.md, prompts/design-lens-copy.md, prompts/design-lens-seo.md, prompts/design-lens-system.md]
+    with:
+      change: ${{ inputs.change }}
+      lens: ${{ matrix.lens }}
+  - uses: prompts/triage.md
+    with:
+      change: ${{ inputs.change }}
+    on-fail:
+      uses: prompts/fix-review.md
+      with:
+        change: ${{ inputs.change }}
+    tries: 1
+  - uses: prompts/design-document.md
+    with:
+      change: ${{ inputs.change }}
+  - uses: prompts/open-pr.md
+    with:
+      change: ${{ inputs.change }}
+  - uses: prompts/ci.md
+    on-fail: prompts/fix-ci.md
+    tries: 2

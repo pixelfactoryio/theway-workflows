@@ -26,9 +26,9 @@ const holding = (pattern: RegExp | string): string[] =>
     ([file]) => file,
   )
 
-test("the folders hold the 28 prompts, 8 standards, 3 templates and 7 workflows", () => {
+test("the folders hold the 48 prompts, 8 standards, 3 templates and 10 workflows", () => {
   const count = (folder: string): number => FILES.filter(([f]) => f.startsWith(`${folder}/`)).length
-  expect(FOLDERS.map(count)).toEqual([28, 8, 3, 7])
+  expect(FOLDERS.map(count)).toEqual([48, 8, 3, 10])
 })
 
 test("no file names a slash command", () => {
